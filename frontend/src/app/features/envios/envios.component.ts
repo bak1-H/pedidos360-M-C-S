@@ -2,17 +2,37 @@ import { Component, computed, effect, inject, signal, untracked } from '@angular
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
-import { BffService, CambioEstadoEnvioDto, EnvioResponseDto } from '../../core/services/bff.service';
+import {
+  BffService,
+  CambioEstadoEnvioDto,
+  EnvioResponseDto,
+  PedidoConTrackingResponse,
+} from '../../core/services/bff.service';
 import { cargaEncolada } from '../../shared/carga-encolada';
 import { codigoDeError } from '../../shared/errores';
-import { etiquetaEstado, fechaLegible, referenciaCorta } from '../../shared/referencia';
-import { claseEstado, envioFinalizado, transicionesPermitidas } from '../../shared/seguimiento';
+import { etiquetaEstado, referenciaCorta } from '../../shared/referencia';
+import { envioFinalizado, transicionesPermitidas } from '../../shared/seguimiento';
+
+const TIPOS_DE_PAQUETE: Record<string, string> = {
+  DOCUMENTO: 'Documento',
+  CAJA: 'Caja',
+  FRAGIL: 'Paquete frágil',
+};
+
+function prioridad(estado: string): number {
+  if (estado === 'EN_TRANSITO') {
+    return 0;
+  }
+
+  return envioFinalizado(estado) ? 2 : 1;
+}
 
 @Component({
   selector: 'app-envios',
   standalone: true,
   imports: [ReactiveFormsModule],
   templateUrl: './envios.component.html',
+  styleUrl: './envios.component.scss',
 })
 export class EnviosComponent {
   private readonly auth = inject(AuthService);
@@ -29,24 +49,28 @@ export class EnviosComponent {
 
   protected readonly puedeVerSusEnvios = () => this.auth.hasAnyRole(['REPARTIDOR']);
 
-  protected readonly pendientes = computed(() => this.contar('PENDIENTE'));
-  protected readonly enTransito = computed(() => this.contar('EN_TRANSITO'));
-  protected readonly entregados = computed(() => this.contar('ENTREGADO'));
-  protected readonly fallidos = computed(() => this.contar('FALLIDO'));
+  protected readonly pedidos = signal<Record<string, PedidoConTrackingResponse['pedido']>>({});
+  protected readonly pidiendoMotivo = signal(false);
 
   protected readonly enviosOrdenados = computed(() =>
-    [...this.envios()].sort(
-      (a, b) => Number(envioFinalizado(a.estadoEnvio)) - Number(envioFinalizado(b.estadoEnvio)),
-    ),
+    [...this.envios()].sort((a, b) => prioridad(a.estadoEnvio) - prioridad(b.estadoEnvio)),
   );
 
-  protected readonly estados = computed(() => {
-    const envio = this.envioSeleccionado();
+  protected readonly actual = computed(() => {
+    const primero = this.enviosOrdenados()[0];
 
-    return envio
-      ? transicionesPermitidas(envio.estadoEnvio).map((valor) => ({ valor, etiqueta: etiquetaEstado(valor) }))
-      : [];
+    return primero && !envioFinalizado(primero.estadoEnvio) ? primero : null;
   });
+
+  protected readonly siguientes = computed(() =>
+    this.enviosOrdenados().filter((envio) => !envioFinalizado(envio.estadoEnvio) && envio !== this.actual()),
+  );
+
+  protected readonly terminados = computed(() =>
+    this.enviosOrdenados().filter((envio) => envioFinalizado(envio.estadoEnvio)),
+  );
+
+  protected readonly numeroDeParada = computed(() => this.terminados().length + 1);
 
   protected readonly cambioEstadoForm = this.fb.nonNullable.group({
     estadoEnvio: ['', [Validators.required]],
@@ -54,10 +78,6 @@ export class EnviosComponent {
   });
 
   protected readonly referencia = referenciaCorta;
-  protected readonly fecha = fechaLegible;
-  protected readonly estadoLegible = etiquetaEstado;
-  protected readonly claseBadge = claseEstado;
-  protected readonly finalizado = envioFinalizado;
 
   readonly cargarEnvios = cargaEncolada(() => this.cargarUnaVez());
 
@@ -75,25 +95,39 @@ export class EnviosComponent {
     });
   }
 
-  seleccionarEnvio(envio: EnvioResponseDto): void {
-    const siguientes = transicionesPermitidas(envio.estadoEnvio);
-
-    if (!siguientes.length) {
+  async registrar(estado: CambioEstadoEnvioDto['estadoEnvio'], descripcionEvento: string): Promise<void> {
+    if (!this.prepararCambio(estado, descripcionEvento)) {
       return;
     }
 
-    this.envioSeleccionado.set(envio);
-    this.feedback.set('');
-    this.error.set('');
-    this.cambioEstadoForm.reset({
-      estadoEnvio: siguientes[0],
-      descripcionEvento: '',
-    });
+    await this.guardarEstado();
+  }
+
+  pedirMotivo(): void {
+    this.prepararCambio('FALLIDO', '');
+    this.pidiendoMotivo.set(this.envioSeleccionado() !== null);
   }
 
   cancelarSeleccion(): void {
     this.envioSeleccionado.set(null);
+    this.pidiendoMotivo.set(false);
     this.feedback.set('');
+  }
+
+  protected direccion(envio: EnvioResponseDto): string {
+    return this.pedidos()[envio.pedidoId]?.direccionDestino ?? `Pedido ${referenciaCorta(envio.pedidoId)}`;
+  }
+
+  protected paquete(envio: EnvioResponseDto): string {
+    const paquete = this.pedidos()[envio.pedidoId]?.paquete;
+
+    if (!paquete) {
+      return '';
+    }
+
+    const peso = paquete.pesoKg.toLocaleString('es-CL');
+
+    return `${TIPOS_DE_PAQUETE[paquete.tipo] ?? 'Paquete'} de ${peso} kg`;
   }
 
   async guardarEstado(): Promise<void> {
@@ -126,6 +160,7 @@ export class EnviosComponent {
     }
 
     this.envioSeleccionado.set(null);
+    this.pidiendoMotivo.set(false);
 
     try {
       await this.cargarEnvios();
@@ -138,8 +173,10 @@ export class EnviosComponent {
     this.loading.set(true);
 
     try {
-      this.envios.set(await firstValueFrom(this.bff.obtenerMisEnvios()));
+      const envios = await firstValueFrom(this.bff.obtenerMisEnvios());
+      this.envios.set(envios);
       this.errorCarga.set('');
+      await this.cargarPedidos(envios);
     } catch {
       this.errorCarga.set('No pudimos cargar tus envíos asignados. Intenta nuevamente.');
     } finally {
@@ -147,8 +184,34 @@ export class EnviosComponent {
     }
   }
 
-  private contar(estado: string): number {
-    return this.envios().filter((envio) => envio.estadoEnvio === estado).length;
+  private async cargarPedidos(envios: EnvioResponseDto[]): Promise<void> {
+    const resultados = await Promise.allSettled(
+      envios.map(async (envio) => (await firstValueFrom(this.bff.obtenerPedido(envio.pedidoId))).pedido),
+    );
+    const cargados: Record<string, PedidoConTrackingResponse['pedido']> = {};
+
+    resultados.forEach((resultado) => {
+      if (resultado.status === 'fulfilled') {
+        cargados[resultado.value.id] = resultado.value;
+      }
+    });
+
+    this.pedidos.set(cargados);
+  }
+
+  private prepararCambio(estado: CambioEstadoEnvioDto['estadoEnvio'], descripcionEvento: string): boolean {
+    const envio = this.actual();
+
+    if (!envio || this.saving() || !transicionesPermitidas(envio.estadoEnvio).includes(estado)) {
+      return false;
+    }
+
+    this.envioSeleccionado.set(envio);
+    this.feedback.set('');
+    this.error.set('');
+    this.cambioEstadoForm.reset({ estadoEnvio: estado, descripcionEvento });
+
+    return true;
   }
 
   private mensajeDeFalloAlActualizar(causa: unknown): string {

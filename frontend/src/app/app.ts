@@ -1,7 +1,12 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth/auth.service';
 import { NavigationItem } from './core/config/app-settings';
+
+interface NavigationEntry extends NavigationItem {
+  sistema?: boolean;
+  labelAdmin?: string;
+}
 
 @Component({
   standalone: true,
@@ -12,39 +17,36 @@ import { NavigationItem } from './core/config/app-settings';
 })
 export class App {
   protected readonly auth = inject(AuthService);
-  private readonly destroyRef = inject(DestroyRef);
-
-  private readonly ahora = signal(new Date());
 
   protected readonly menuAbierto = signal(false);
 
-  protected readonly hora = computed(() =>
-    this.ahora().toLocaleTimeString('es-CL', { hour12: false }),
-  );
-
-  protected readonly fecha = computed(() =>
-    this.ahora().toLocaleDateString('es-CL', { weekday: 'short', day: 'numeric', month: 'short' }),
-  );
-
-  private readonly navigationItems: NavigationItem[] = [
+  private readonly navigationItems: NavigationEntry[] = [
     { label: 'Inicio', path: '/', roles: [], exact: true },
-    { label: 'Pedidos', path: '/pedidos', roles: ['CLIENTE', 'ADMIN'] },
-    { label: 'Envíos', path: '/envios', roles: ['REPARTIDOR'] },
-    { label: 'Administración', path: '/admin', roles: ['ADMIN'] },
+    { label: 'Mis pedidos', labelAdmin: 'Pedidos', path: '/pedidos', roles: ['CLIENTE', 'ADMIN'] },
+    { label: 'Mis entregas', path: '/envios', roles: ['REPARTIDOR'] },
+    { label: 'Despacho', path: '/admin', roles: ['ADMIN'] },
     { label: 'Usuarios', path: '/usuarios', roles: ['ADMIN'] },
-    { label: 'Notificaciones', path: '/notificaciones', roles: ['ADMIN'] },
-    { label: 'RabbitMQ', path: '/rabbit', roles: ['ADMIN'] },
-    { label: 'Kafka', path: '/kafka', roles: ['ADMIN'] },
+    { label: 'Avisos enviados', path: '/notificaciones', roles: ['ADMIN'] },
+    { label: 'RabbitMQ', path: '/rabbit', roles: ['ADMIN'], sistema: true },
+    { label: 'Kafka', path: '/kafka', roles: ['ADMIN'], sistema: true },
   ];
 
-  protected readonly visibleNavigation = computed(() =>
+  private readonly visibleNavigation = computed(() =>
     this.navigationItems.filter((item) => this.canSee(item)),
   );
 
-  constructor() {
-    const tick = setInterval(() => this.ahora.set(new Date()), 1000);
-    this.destroyRef.onDestroy(() => clearInterval(tick));
-  }
+  protected readonly navegacionNegocio = computed(() =>
+    this.visibleNavigation()
+      .filter((item) => !item.sistema)
+      .map((item) => ({
+        ...item,
+        label: item.labelAdmin && this.auth.hasAnyRole(['ADMIN']) ? item.labelAdmin : item.label,
+      })),
+  );
+
+  protected readonly navegacionSistema = computed(() =>
+    this.visibleNavigation().filter((item) => item.sistema),
+  );
 
   protected alternarMenu(): void {
     this.menuAbierto.update((abierto) => !abierto);
@@ -58,7 +60,7 @@ export class App {
     this.auth.logout();
   }
 
-  private canSee(item: NavigationItem): boolean {
+  private canSee(item: NavigationEntry): boolean {
     if (item.roles.length === 0) {
       return true;
     }

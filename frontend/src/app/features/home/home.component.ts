@@ -35,13 +35,13 @@ export class HomeComponent {
       roles: ['CLIENTE', 'ADMIN'],
     },
     {
-      label: 'Mis envíos',
+      label: 'Mis entregas',
       path: '/envios',
       descripcion: 'Revisa las entregas asignadas y actualiza su estado en ruta.',
       roles: ['REPARTIDOR'],
     },
     {
-      label: 'Administración',
+      label: 'Despacho',
       path: '/admin',
       descripcion: 'Asigna repartidores a los pedidos y supervisa la operación.',
       roles: ['ADMIN'],
@@ -53,7 +53,7 @@ export class HomeComponent {
       roles: ['ADMIN'],
     },
     {
-      label: 'Notificaciones',
+      label: 'Avisos enviados',
       path: '/notificaciones',
       descripcion: 'Observa los eventos consumidos y el estado de las colas de mensajes.',
       roles: ['ADMIN'],
@@ -75,6 +75,19 @@ export class HomeComponent {
   protected readonly accesosVisibles = computed(() =>
     this.accesos.filter((acceso) => this.auth.hasAnyRole(acceso.roles)),
   );
+
+  protected readonly titular = computed(() => {
+    if (this.auth.hasAnyRole(['ADMIN'])) {
+      return 'Despacha los pedidos y supervisa la operación';
+    }
+    if (this.auth.hasAnyRole(['REPARTIDOR'])) {
+      return 'Revisa tus entregas y avisa cómo van';
+    }
+    if (this.auth.hasAnyRole(['CLIENTE'])) {
+      return 'Sigue tus pedidos o envía algo nuevo';
+    }
+    return 'Tu cuenta aún no tiene un rol';
+  });
 
   constructor() {
     effect(() => {

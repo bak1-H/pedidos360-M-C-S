@@ -88,7 +88,7 @@ describe('PedidosComponent', () => {
 
   it('shows the state of the envio instead of the stale pedido state', async () => {
     const raiz = await estabilizar(crear('CLIENTE', bff()));
-    const filas = Array.from(raiz.querySelectorAll('tbody tr')).map((fila) => fila.textContent);
+    const filas = Array.from(raiz.querySelectorAll('.lista-filas li')).map((fila) => fila.textContent);
 
     expect(filas[0]).toContain('Creado');
     expect(filas[1]).toContain('En tránsito');
@@ -115,14 +115,14 @@ describe('PedidosComponent', () => {
 
     expect(obtenerEnvios).toHaveBeenCalledTimes(1);
     expect(obtenerPedido).not.toHaveBeenCalled();
-    expect(Array.from(raiz.querySelectorAll('tbody tr'))[1].textContent).toContain('En tránsito');
+    expect(Array.from(raiz.querySelectorAll('.lista-filas li'))[1].textContent).toContain('En tránsito');
   });
 
   it('falls back to the registered pedido state and warns when a lookup could not be verified', async () => {
     const obtenerPedido = (id: string) =>
       id === 'p2' ? throwError(() => new Error('fallo')) : of({ pedido: pedido(id) as never, envio: detalle[id] });
     const raiz = await estabilizar(crear('CLIENTE', { ...bff(), obtenerPedido: obtenerPedido as never }));
-    const filas = Array.from(raiz.querySelectorAll('tbody tr')).map((fila) => fila.textContent);
+    const filas = Array.from(raiz.querySelectorAll('.lista-filas li')).map((fila) => fila.textContent);
 
     expect(filas[1]).toContain('Creado');
     expect(raiz.textContent).toContain('No pudimos verificar el envío de algunos pedidos');

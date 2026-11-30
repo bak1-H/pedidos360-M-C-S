@@ -1,221 +1,232 @@
-<section class="section-frame">
-  <div class="section-head">
-    <div class="stack">
-      <p class="eyebrow">Pedidos</p>
-      <h2 class="page-title">{{ isAdmin() ? 'Todos los pedidos' : 'Mis pedidos' }}</h2>
-      <p class="page-copy">
-        {{ isAdmin()
-          ? 'Revisa los pedidos de toda la operación y abre el seguimiento de cada uno.'
-          : 'Crea un pedido nuevo y sigue el estado de tus envíos en curso.' }}
-      </p>
-    </div>
+<div class="pedidos">
+  <header class="pedidos__cabecera">
+    <h1 class="titular">{{ isAdmin() ? 'Todos los pedidos' : titular() }}</h1>
+    <button type="button" class="btn btn--linea" (click)="cargarPedidos()" [disabled]="loading()">
+      {{ loading() ? 'Actualizando…' : 'Actualizar' }}
+    </button>
+  </header>
 
-    <div class="toolbar">
-      <button type="button" class="secondary-button" (click)="cargarPedidos()" [disabled]="loading()">
-        {{ loading() ? 'Actualizando…' : 'Actualizar' }}
-      </button>
-    </div>
-  </div>
-
-  <div class="metric-grid">
-    <article class="metric">
-      <span class="metric-label">Total</span>
-      <strong>{{ pedidos().length }}</strong>
-      <small>pedidos</small>
-    </article>
-    <article class="metric highlight">
-      <span class="metric-label">En camino</span>
-      <strong>{{ enCamino() }}</strong>
-      <small>en tránsito</small>
-    </article>
-    <article class="metric">
-      <span class="metric-label">Entregados</span>
-      <strong>{{ entregados() }}</strong>
-      <small>completados</small>
-    </article>
-    <article class="metric">
-      <span class="metric-label">Fallidos</span>
-      <strong>{{ fallidos() }}</strong>
-      <small>entrega fallida</small>
-    </article>
-    <article class="metric">
-      <span class="metric-label">Otros</span>
-      <strong>{{ otros() }}</strong>
-      <small>creados, asignados o cancelados</small>
-    </article>
-  </div>
-</section>
-
-<section class="page-grid">
-  @if (puedeCrear()) {
-    <article class="page-card">
-      <div class="section-head compact">
-        <div class="stack">
-          <p class="eyebrow">Nuevo pedido</p>
-          <h3>¿Qué quieres enviar?</h3>
-        </div>
-      </div>
-
-      <form class="form-grid" [formGroup]="pedidoForm" (ngSubmit)="crearPedido()">
-        <label class="form-field">
-          <span class="field-label">Retiro en</span>
-          <input class="input" formControlName="direccionOrigen" placeholder="Calle, número y comuna" />
-        </label>
-
-        <label class="form-field">
-          <span class="field-label">Entrega en</span>
-          <input class="input" formControlName="direccionDestino" placeholder="Calle, número y comuna" />
-        </label>
-
-        <label class="form-field form-span-2">
-          <span class="field-label">Contenido</span>
-          <input class="input" formControlName="descripcion" placeholder="Ej: notebook en su caja original" />
-        </label>
-
-        <label class="form-field">
-          <span class="field-label">Cantidad</span>
-          <input class="input" type="number" formControlName="cantidad" min="1" />
-        </label>
-
-        <label class="form-field">
-          <span class="field-label">Valor declarado</span>
-          <input class="input" type="number" formControlName="valorDeclarado" min="0" step="1000" />
-        </label>
-
-        <label class="form-field">
-          <span class="field-label">Tipo de paquete</span>
-          <select class="select" formControlName="tipoPaquete">
-            @for (tipo of tiposPaquete; track tipo.valor) {
-              <option [value]="tipo.valor">{{ tipo.etiqueta }}</option>
-            }
-          </select>
-        </label>
-
-        <label class="form-field">
-          <span class="field-label">Peso (kg)</span>
-          <input class="input" type="number" formControlName="pesoKg" min="0.1" step="0.1" />
-        </label>
-
-        <label class="form-field">
-          <span class="field-label">Alto (cm)</span>
-          <input class="input" type="number" formControlName="alturaCm" min="1" />
-        </label>
-
-        <label class="form-field">
-          <span class="field-label">Ancho (cm)</span>
-          <input class="input" type="number" formControlName="anchoCm" min="1" />
-        </label>
-
-        <label class="form-field">
-          <span class="field-label">Largo (cm)</span>
-          <input class="input" type="number" formControlName="largoCm" min="1" />
-        </label>
-
-        <div class="toolbar form-span-2">
-          <button type="submit" class="primary-button" [disabled]="submitting()">
-            {{ submitting() ? 'Creando…' : 'Crear pedido' }}
-          </button>
-        </div>
-      </form>
-
-      @if (feedback()) {
-        <p class="notice notice-success" role="status">{{ feedback() }}</p>
-      }
-    </article>
+  @if (error()) {
+    <p class="notice notice-error" role="alert">{{ error() }}</p>
   }
 
-  <article class="page-card-soft">
-    <div class="section-head compact">
-      <div class="stack">
-        <p class="eyebrow">Listado</p>
-        <h3>Estado de cada pedido</h3>
+  @if (errorCarga()) {
+    <p class="notice notice-error" role="alert">{{ errorCarga() }}</p>
+  }
+
+  @if (!isAdmin() && activo(); as pedido) {
+    <section class="activo" aria-label="Pedido en curso">
+      <div class="etiqueta-envio activo__etiqueta">
+        <div class="etiqueta-envio__fila">
+          <div class="etiqueta-envio__campo">
+            <p class="etiqueta-envio__rotulo">De</p>
+            <p class="etiqueta-envio__valor">{{ pedido.direccionOrigen }}</p>
+          </div>
+          <div class="etiqueta-envio__campo">
+            <p class="etiqueta-envio__rotulo">Para</p>
+            <p class="etiqueta-envio__valor">{{ pedido.direccionDestino }}</p>
+          </div>
+        </div>
+        @if (activoDetalle(); as completo) {
+          <div class="etiqueta-envio__fila etiqueta-envio__fila--unica activo__contenido">
+            <div class="etiqueta-envio__campo">
+              <p class="etiqueta-envio__rotulo">Contenido</p>
+              <p class="etiqueta-envio__valor">
+                {{ completo.pedido.detalles[0].descripcion }} (x{{ completo.pedido.detalles[0].cantidad }})
+              </p>
+            </div>
+            <span
+              class="etiqueta-envio__marca"
+              role="img"
+              [attr.aria-label]="'Tipo: ' + etiquetaTipo(completo.pedido.paquete.tipo)"
+              >{{ completo.pedido.paquete.tipo.charAt(0) }}</span
+            >
+          </div>
+        }
+        <div class="etiqueta-envio__fila etiqueta-envio__fila--unica">
+          <div class="etiqueta-envio__campo activo__codigo">
+            <div class="activo__barras" aria-hidden="true">
+              @for (ancho of barras; track $index) {
+                <span [style.width.px]="ancho"></span>
+              }
+            </div>
+            <p class="activo__referencia">{{ referencia(pedido.id) }}</p>
+          </div>
+        </div>
       </div>
-      <span class="badge">{{ pedidos().length }}</span>
+
+      <div class="activo__recorrido">
+        <ol class="ruta" aria-label="Recorrido del pedido">
+          @for (parada of paradas(estadoDe(pedido), activoDetalle()); track parada.nombre) {
+            <li class="parada parada--{{ parada.clase }}" [attr.aria-current]="parada.clase === 'actual' ? 'step' : null">
+              <span class="parada__punto"></span>
+              <span class="parada__nombre">{{ parada.nombre }}</span>
+              @if (parada.detalle) {
+                <span class="parada__detalle">{{ parada.detalle }}</span>
+              }
+            </li>
+          }
+        </ol>
+        <button type="button" class="btn" (click)="verDetalle(pedido.id)" [disabled]="cargandoDetalle()">
+          Ver el recorrido completo
+        </button>
+      </div>
+    </section>
+  }
+
+  @if (selectedPedido(); as detalle) {
+    <section class="detalle" aria-labelledby="detalle-titulo">
+      <div class="detalle__cabecera">
+        <h2 id="detalle-titulo" class="detalle__titulo">
+          Pedido {{ referencia(detalle.pedido.id) }} a {{ detalle.pedido.direccionDestino }}
+        </h2>
+        <button type="button" class="btn btn--linea" (click)="cerrarDetalle()">Cerrar</button>
+      </div>
+
+      <div class="detalle__cuerpo">
+        <ol class="ruta ruta--vertical" aria-label="Seguimiento del pedido">
+          @for (parada of paradas(estadoEfectivo(detalle.pedido, detalle.envio), detalle); track parada.nombre) {
+            <li class="parada parada--{{ parada.clase }}" [attr.aria-current]="parada.clase === 'actual' ? 'step' : null">
+              <span class="parada__punto"></span>
+              <span class="parada__nombre">{{ parada.nombre }}</span>
+              @if (parada.detalle) {
+                <span class="parada__detalle">{{ parada.detalle }}</span>
+              }
+            </li>
+          }
+        </ol>
+
+        <div class="detalle__datos">
+          <p>Creado el {{ fecha(detalle.pedido.fechaCreacion) }}</p>
+          <p>Retiro en {{ detalle.pedido.direccionOrigen }}</p>
+          <p>Contenido: {{ detalle.pedido.detalles[0].descripcion }} (x{{ detalle.pedido.detalles[0].cantidad }})</p>
+          <p>
+            Paquete: {{ detalle.pedido.paquete.pesoKg }} kg,
+            {{ detalle.pedido.paquete.alturaCm }}x{{ detalle.pedido.paquete.anchoCm }}x{{ detalle.pedido.paquete.largoCm }} cm
+          </p>
+          @if (!detalle.envio) {
+            <p>Este pedido todavía no tiene un repartidor asignado.</p>
+          }
+        </div>
+      </div>
+    </section>
+  }
+
+  <section class="inferior">
+    <div class="historial">
+      <h2 class="seccion-titulo">{{ isAdmin() ? 'Pedidos registrados' : 'Mis pedidos' }}</h2>
+
+      @if (loading() && !pedidos().length) {
+        <p class="vacio">Cargando pedidos…</p>
+      } @else if (pedidos().length) {
+        <ul class="lista-filas">
+          @for (pedido of pedidos(); track pedido.id) {
+            <li>
+              <span class="fila-titulo">
+                {{ referencia(pedido.id) }} a {{ pedido.direccionDestino }}
+              </span>
+              <span class="fila-estado" [class]="claseFila(estadoDe(pedido))">{{ frase(pedido) }}</span>
+              <button type="button" class="btn btn--linea" (click)="verDetalle(pedido.id)" [disabled]="cargandoDetalle()">
+                Ver seguimiento
+              </button>
+            </li>
+          }
+        </ul>
+      } @else if (isAdmin()) {
+        <p class="vacio"><strong>No hay pedidos registrados.</strong> Cuando un cliente cree un pedido, aparecerá aquí con su estado.</p>
+      } @else {
+        <p class="vacio"><strong>Todavía no tienes pedidos.</strong> Envía algo con el formulario y aparecerá aquí con su estado.</p>
+      }
     </div>
 
-    @if (error()) {
-      <p class="notice notice-error" role="alert">{{ error() }}</p>
-    }
+    @if (puedeCrear()) {
+      <form id="nuevo" class="formulario" [formGroup]="pedidoForm" (ngSubmit)="crearPedido()">
+        <h2 class="seccion-titulo">Enviar algo</h2>
+        <p class="formulario__paso" aria-live="polite">Paso {{ paso() }} de 2</p>
 
-    @if (errorCarga()) {
-      <p class="notice notice-error" role="alert">{{ errorCarga() }}</p>
-    }
-
-    @if (loading() && !pedidos().length) {
-      <div class="empty-state">Cargando pedidos…</div>
-    } @else if (pedidos().length) {
-      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabla de datos desplazable">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Pedido</th>
-              <th>Estado</th>
-              <th>Ruta</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (pedido of pedidos(); track pedido.id) {
-              <tr>
-                <td>{{ referencia(pedido.id) }}</td>
-                <td><span [class]="'badge ' + claseBadge(estadoDe(pedido))">{{ estadoLegible(estadoDe(pedido)) }}</span></td>
-                <td>{{ pedido.direccionOrigen }} → {{ pedido.direccionDestino }}</td>
-                <td>
-                  <button type="button" class="inline-button" (click)="verDetalle(pedido.id)" [disabled]="cargandoDetalle()">
-                    Ver seguimiento
-                  </button>
-                </td>
-              </tr>
+        @if (paso() === 1) {
+          <fieldset class="segmentos">
+            <legend>¿Qué vas a enviar?</legend>
+            @for (tipo of tiposPaquete; track tipo.valor) {
+              <label class="segmento">
+                <input type="radio" formControlName="tipoPaquete" [value]="tipo.valor" />
+                <span>{{ tipo.etiqueta }}</span>
+              </label>
             }
-          </tbody>
-        </table>
-      </div>
-    } @else {
-      <div class="empty-state">
-        @if (isAdmin()) {
-          <strong>No hay pedidos registrados.</strong>
-          <p>Cuando un cliente cree un pedido, aparecerá aquí con su estado.</p>
+          </fieldset>
+
+          <label class="campo">
+            Retiro en
+            <input class="input" formControlName="direccionOrigen" placeholder="Calle, número y comuna" />
+            @if (invalido('direccionOrigen')) {
+              <span class="campo__error">Escribe al menos 5 caracteres.</span>
+            }
+          </label>
+
+          <label class="campo">
+            Entrega en
+            <input class="input" formControlName="direccionDestino" placeholder="Calle, número y comuna" />
+            @if (invalido('direccionDestino')) {
+              <span class="campo__error">Escribe al menos 5 caracteres.</span>
+            }
+          </label>
+
+          <label class="campo">
+            Qué contiene
+            <input class="input" formControlName="descripcion" placeholder="Ej.: notebook en su caja original" />
+            @if (invalido('descripcion')) {
+              <span class="campo__error">Escribe al menos 3 caracteres.</span>
+            }
+          </label>
+
+          <button type="button" class="btn btn--primario btn--bloque" (click)="continuar()">
+            Continuar con peso y valor
+          </button>
         } @else {
-          <strong>Todavía no tienes pedidos.</strong>
-          <p>Crea el primero con el formulario y aparecerá aquí con su estado.</p>
+          <div class="formulario__rejilla">
+            <label class="campo">
+              Cantidad
+              <input class="input" type="number" formControlName="cantidad" min="1" />
+            </label>
+
+            <label class="campo">
+              Valor declarado
+              <input class="input" type="number" formControlName="valorDeclarado" min="0" step="1000" />
+            </label>
+
+            <label class="campo">
+              Peso (kg)
+              <input class="input" type="number" formControlName="pesoKg" min="0.1" step="0.1" />
+            </label>
+
+            <label class="campo">
+              Alto (cm)
+              <input class="input" type="number" formControlName="alturaCm" min="1" />
+            </label>
+
+            <label class="campo">
+              Ancho (cm)
+              <input class="input" type="number" formControlName="anchoCm" min="1" />
+            </label>
+
+            <label class="campo">
+              Largo (cm)
+              <input class="input" type="number" formControlName="largoCm" min="1" />
+            </label>
+          </div>
+
+          <div class="formulario__acciones">
+            <button type="button" class="btn btn--linea" (click)="volver()">Volver</button>
+            <button type="submit" class="btn btn--primario" [disabled]="submitting()">
+              {{ submitting() ? 'Creando…' : 'Crear pedido' }}
+            </button>
+          </div>
         }
-      </div>
+
+        @if (feedback()) {
+          <p class="notice notice-success" role="status">{{ feedback() }}</p>
+        }
+      </form>
     }
-  </article>
-</section>
-
-@if (selectedPedido(); as detalle) {
-  <section class="section-frame">
-    <div class="section-head compact">
-      <div class="stack">
-        <p class="eyebrow">Seguimiento {{ referencia(detalle.pedido.id) }}</p>
-        <h3>{{ detalle.pedido.direccionOrigen }} → {{ detalle.pedido.direccionDestino }}</h3>
-      </div>
-      <button type="button" class="secondary-button" (click)="cerrarDetalle()">Cerrar</button>
-    </div>
-
-    <div class="page-grid details-grid">
-      <article class="page-card-soft">
-        <p class="field-label">Pedido</p>
-        <p>Estado: <span [class]="'badge ' + claseBadge(estadoEfectivo(detalle.pedido, detalle.envio))">{{ estadoLegible(estadoEfectivo(detalle.pedido, detalle.envio)) }}</span></p>
-        <p>Creado: {{ fecha(detalle.pedido.fechaCreacion) }}</p>
-        <p>Contenido: {{ detalle.pedido.detalles[0].descripcion }} (x{{ detalle.pedido.detalles[0].cantidad }})</p>
-        <p>
-          Paquete: {{ detalle.pedido.paquete.pesoKg }} kg ·
-          {{ detalle.pedido.paquete.alturaCm }}x{{ detalle.pedido.paquete.anchoCm }}x{{ detalle.pedido.paquete.largoCm }} cm
-        </p>
-      </article>
-
-      <article class="page-card-soft">
-        <p class="field-label">Entrega</p>
-        @if (detalle.envio; as envio) {
-          <p>Estado: <span [class]="'badge ' + claseBadge(envio.estadoEnvio)">{{ estadoLegible(envio.estadoEnvio) }}</span></p>
-          <p>Asignado: {{ fecha(envio.fechaAsignacion, 'Pendiente') }}</p>
-          <p>Entrega estimada: {{ fecha(envio.fechaEntregaEstimada, 'Sin estimar') }}</p>
-        } @else {
-          <p>Este pedido todavía no tiene un repartidor asignado.</p>
-        }
-      </article>
-    </div>
   </section>
-}
+</div>

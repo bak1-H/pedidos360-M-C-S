@@ -1,100 +1,9 @@
-<section class="section-frame">
-  <div class="section-head">
-    <div class="stack">
-      <p class="eyebrow">Envíos</p>
-      <h2 class="page-title">Entregas asignadas a ti</h2>
-      <p class="page-copy">
-        Revisa las entregas que tienes en ruta y actualiza su estado a medida que avanzas.
-      </p>
-    </div>
-
-    <div class="toolbar">
-      <button type="button" class="secondary-button" (click)="cargarEnvios()" [disabled]="loading()">
-        {{ loading() ? 'Actualizando…' : 'Actualizar' }}
-      </button>
-    </div>
+<div class="repartidor">
+  <div class="repartidor__avisos" aria-live="polite">
+    @if (feedback()) {
+      <p class="notice notice-success" role="status">{{ feedback() }}</p>
+    }
   </div>
-
-  <div class="metric-grid">
-    <article class="metric">
-      <span class="metric-label">Asignados</span>
-      <strong>{{ envios().length }}</strong>
-      <small>en total</small>
-    </article>
-    <article class="metric">
-      <span class="metric-label">Pendientes</span>
-      <strong>{{ pendientes() }}</strong>
-      <small>por iniciar</small>
-    </article>
-    <article class="metric highlight">
-      <span class="metric-label">En tránsito</span>
-      <strong>{{ enTransito() }}</strong>
-      <small>en ruta ahora</small>
-    </article>
-    <article class="metric">
-      <span class="metric-label">Entregados</span>
-      <strong>{{ entregados() }}</strong>
-      <small>completados</small>
-    </article>
-    <article class="metric">
-      <span class="metric-label">Fallidos</span>
-      <strong>{{ fallidos() }}</strong>
-      <small>sin completar</small>
-    </article>
-  </div>
-</section>
-
-@if (envioSeleccionado(); as envio) {
-  <section class="page-card">
-    <div class="section-head compact">
-      <div class="stack">
-        <p class="eyebrow">Actualizar entrega {{ referencia(envio.id) }}</p>
-        <h3>Pedido {{ referencia(envio.pedidoId) }}</h3>
-      </div>
-      <span [class]="'badge ' + claseBadge(envio.estadoEnvio)">{{ estadoLegible(envio.estadoEnvio) }}</span>
-    </div>
-
-    <form class="form-grid" [formGroup]="cambioEstadoForm" (ngSubmit)="guardarEstado()">
-      <label class="form-field">
-        <span class="field-label">Nuevo estado</span>
-        <select class="select" formControlName="estadoEnvio">
-          @for (estado of estados(); track estado.valor) {
-            <option [value]="estado.valor">{{ estado.etiqueta }}</option>
-          }
-        </select>
-      </label>
-
-      <label class="form-field">
-        <span class="field-label">¿Qué pasó?</span>
-        <input
-          class="input"
-          formControlName="descripcionEvento"
-          placeholder="Ej: entregado en conserjería"
-        />
-      </label>
-
-      <div class="toolbar form-span-2">
-        <button type="submit" class="primary-button" [disabled]="saving() || !estados().length">
-          {{ saving() ? 'Guardando…' : 'Guardar estado' }}
-        </button>
-        <button type="button" class="secondary-button" (click)="cancelarSeleccion()" [disabled]="saving()">Cancelar</button>
-      </div>
-    </form>
-  </section>
-}
-
-<section class="section-frame">
-  <div class="section-head compact">
-    <div class="stack">
-      <p class="eyebrow">Listado</p>
-      <h3>Tus entregas</h3>
-    </div>
-    <span class="badge">{{ envios().length }} envíos</span>
-  </div>
-
-  @if (feedback()) {
-    <p class="notice notice-success" role="status">{{ feedback() }}</p>
-  }
 
   @if (error()) {
     <p class="notice notice-error" role="alert">{{ error() }}</p>
@@ -105,44 +14,83 @@
   }
 
   @if (loading() && !envios().length) {
-    <div class="empty-state">Cargando tus entregas…</div>
-  } @else if (envios().length) {
-    <div class="table-wrap" tabindex="0" role="region" aria-label="Tabla de datos desplazable">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Entrega</th>
-            <th>Pedido</th>
-            <th>Estado</th>
-            <th>Entrega estimada</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (envio of enviosOrdenados(); track envio.id) {
-            <tr>
-              <td>{{ referencia(envio.id) }}</td>
-              <td>{{ referencia(envio.pedidoId) }}</td>
-              <td><span [class]="'badge ' + claseBadge(envio.estadoEnvio)">{{ estadoLegible(envio.estadoEnvio) }}</span></td>
-              <td>{{ fecha(envio.fechaEntregaEstimada, 'Sin estimar') }}</td>
-              <td>
-                @if (finalizado(envio.estadoEnvio)) {
-                  <small class="panel-note">Entrega finalizada</small>
-                } @else {
-                  <button type="button" class="inline-button" (click)="seleccionarEnvio(envio)" [disabled]="saving()">
-                    Actualizar estado
-                  </button>
-                }
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
+    <p class="empty-state">Cargando tus entregas…</p>
+  } @else if (!envios().length) {
+    <p class="empty-state">No tienes entregas asignadas por ahora.</p>
   } @else {
-    <div class="empty-state">
-      <strong>No tienes entregas asignadas.</strong>
-      <p>Cuando un administrador te asigne un envío, aparecerá en esta lista.</p>
-    </div>
+    @if (actual(); as envio) {
+      <header class="parada-actual">
+        <p class="parada-actual__numero">Parada {{ numeroDeParada() }} de {{ envios().length }}</p>
+        <h1 class="parada-actual__direccion">{{ direccion(envio) }}</h1>
+        @if (paquete(envio)) {
+          <p class="parada-actual__detalle">{{ paquete(envio) }}.</p>
+        }
+      </header>
+    } @else {
+      <header class="parada-actual parada-actual--cierre">
+        <h1 class="parada-actual__direccion">Terminaste tus entregas</h1>
+      </header>
+    }
+
+    <main class="repartidor__cuerpo">
+      @if (siguientes().length) {
+        <h2 class="repartidor__titulo">Después</h2>
+        <ol class="ruta ruta--vertical">
+          @for (envio of siguientes(); track envio.id) {
+            <li class="parada parada--pendiente">
+              <span class="parada__punto"></span>
+              <span class="parada__nombre">{{ direccion(envio) }}</span>
+              @if (paquete(envio)) {
+                <span class="parada__detalle">{{ paquete(envio) }}</span>
+              }
+            </li>
+          }
+        </ol>
+      }
+
+      @if (terminados().length) {
+        <h2 class="repartidor__titulo">Terminadas</h2>
+        <ol class="ruta ruta--vertical">
+          @for (envio of terminados(); track envio.id) {
+            <li class="parada" [class.parada--hecha]="envio.estadoEnvio === 'ENTREGADO'" [class.parada--fallida]="envio.estadoEnvio === 'FALLIDO'">
+              <span class="parada__punto"></span>
+              <span class="parada__nombre">{{ direccion(envio) }}</span>
+              <span class="parada__detalle">{{ envio.estadoEnvio === 'ENTREGADO' ? 'Entregada' : 'No entregada' }}</span>
+            </li>
+          }
+        </ol>
+      }
+
+      <button type="button" class="btn btn--linea repartidor__actualizar" (click)="cargarEnvios()" [disabled]="loading() || saving()">
+        {{ loading() ? 'Actualizando…' : 'Actualizar lista' }}
+      </button>
+    </main>
+
+    @if (actual(); as envio) {
+      <footer class="acciones">
+        @if (pidiendoMotivo()) {
+          <form class="acciones__motivo" [formGroup]="cambioEstadoForm" (ngSubmit)="guardarEstado()">
+            <label class="field-label" for="motivo-fallo">¿Por qué no pudiste entregarla?</label>
+            <textarea id="motivo-fallo" class="input" rows="3" formControlName="descripcionEvento"></textarea>
+            @if (cambioEstadoForm.controls.descripcionEvento.touched && cambioEstadoForm.controls.descripcionEvento.invalid) {
+              <p class="notice notice-error" role="alert">Escribe el motivo con al menos 4 caracteres.</p>
+            }
+            <button type="submit" class="btn btn--primario btn--bloque" [disabled]="saving()">
+              {{ saving() ? 'Guardando…' : 'Confirmar' }}
+            </button>
+            <button type="button" class="btn btn--linea btn--bloque" (click)="cancelarSeleccion()" [disabled]="saving()">Cancelar</button>
+          </form>
+        } @else if (envio.estadoEnvio === 'PENDIENTE') {
+          <button type="button" class="btn btn--primario btn--bloque acciones__principal" (click)="registrar('EN_TRANSITO', 'Salió a reparto')" [disabled]="saving()">
+            {{ saving() ? 'Guardando…' : 'Salir a entregar' }}
+          </button>
+        } @else {
+          <button type="button" class="btn btn--ok btn--bloque acciones__principal" (click)="registrar('ENTREGADO', 'Entregado al destinatario')" [disabled]="saving()">
+            {{ saving() ? 'Guardando…' : 'Ya la entregué' }}
+          </button>
+          <button type="button" class="btn btn--linea btn--bloque" (click)="pedirMotivo()" [disabled]="saving()">No pude entregarla</button>
+        }
+      </footer>
+    }
   }
-</section>
+</div>

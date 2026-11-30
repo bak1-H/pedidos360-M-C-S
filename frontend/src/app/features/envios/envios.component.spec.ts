@@ -19,6 +19,21 @@ const envio = (id: string, estadoEnvio: string): EnvioResponseDto => ({
   fechaEntregaEstimada: null,
 });
 
+const pedidoDe = (id: string) =>
+  of({
+    pedido: {
+      id,
+      clienteId: 'c1',
+      estado: 'ASIGNADO',
+      direccionOrigen: 'Origen 1',
+      direccionDestino: `Destino de ${id}`,
+      fechaCreacion: '2026-11-25T10:00:00Z',
+      detalles: [],
+      paquete: { pesoKg: 1.2, alturaCm: 1, anchoCm: 1, largoCm: 1, tipo: 'CAJA' as const },
+    },
+    envio: null,
+  });
+
 function crear(bff: Partial<BffService>) {
   TestBed.configureTestingModule({
     imports: [EnviosComponent],
@@ -37,66 +52,138 @@ async function estabilizar(fixture: ReturnType<typeof crear>): Promise<HTMLEleme
   return fixture.nativeElement as HTMLElement;
 }
 
+function boton(raiz: HTMLElement, texto: string): HTMLButtonElement | undefined {
+  return Array.from(raiz.querySelectorAll('button')).find((b) => b.textContent?.trim() === texto);
+}
+
 const lista = [envio('e-fin', 'ENTREGADO'), envio('e-pend', 'PENDIENTE'), envio('e-ruta', 'EN_TRANSITO')];
 
-describe('EnviosComponent', () => {
-  it('puts active envios first and hides the action on finished ones', async () => {
-    const raiz = await estabilizar(crear({ obtenerMisEnvios: () => of(lista) }));
-    const filas = Array.from(raiz.querySelectorAll('tbody tr'));
+const base = { obtenerMisEnvios: () => of(lista), obtenerPedido: (id: string) => pedidoDe(id) };
 
-    expect(filas[2].textContent).toContain('Entregado');
-    expect(filas[2].querySelector('button')).toBeNull();
-    expect(filas[2].textContent).toContain('Entrega finalizada');
-    expect(filas[0].querySelector('button')).not.toBeNull();
+describe('EnviosComponent', () => {
+  it('shows the en tránsito envio as the current stop, then pending, then finished', async () => {
+    const raiz = await estabilizar(crear(base));
+
+    expect(raiz.querySelector('h1')?.textContent).toContain('Destino de p-e-ruta');
+    expect(raiz.querySelector('.parada-actual__numero')?.textContent).toContain('Parada 2 de 3');
+    expect(raiz.querySelector('.parada-actual__detalle')?.textContent).toContain('Caja de 1,2 kg');
+    const paradas = Array.from(raiz.querySelectorAll('.ruta .parada'));
+    expect(paradas[0].textContent).toContain('Destino de p-e-pend');
+    expect(paradas[1].textContent).toContain('Entregada');
   });
 
-  it('offers only valid next states', async () => {
-    const fixture = crear({ obtenerMisEnvios: () => of(lista) });
+  it('falls back to the order reference when the pedido cannot be loaded', async () => {
+    const raiz = await estabilizar(
+      crear({ ...base, obtenerPedido: () => throwError(() => new HttpErrorResponse({ status: 502 })) }),
+    );
+
+    expect(raiz.querySelector('h1')?.textContent).toContain('Pedido #P-E-RUTA');
+  });
+
+  it('offers only the actions that match the current state', async () => {
+    const enRuta = await estabilizar(crear(base));
+
+    expect(boton(enRuta, 'Ya la entregué')).toBeDefined();
+    expect(boton(enRuta, 'No pude entregarla')).toBeDefined();
+    expect(boton(enRuta, 'Salir a entregar')).toBeUndefined();
+
+    TestBed.resetTestingModule();
+    const pendiente = await estabilizar(crear({ ...base, obtenerMisEnvios: () => of([lista[1], lista[0]]) }));
+
+    expect(boton(pendiente, 'Salir a entregar')).toBeDefined();
+    expect(boton(pendiente, 'Ya la entregué')).toBeUndefined();
+  });
+
+  it('shows the empty state without envios', async () => {
+    const raiz = await estabilizar(crear({ ...base, obtenerMisEnvios: () => of([]) }));
+
+    expect(raiz.textContent).toContain('No tienes entregas asignadas por ahora.');
+  });
+
+  it('delivers the current stop with a fixed description and reloads', async () => {
+    const obtenerMisEnvios = vi.fn(() => of(lista));
+    const cambiarEstadoEnvio = vi.fn(() => of(envio('e-ruta', 'ENTREGADO')));
+    const fixture = crear({ ...base, obtenerMisEnvios, cambiarEstadoEnvio });
     const raiz = await estabilizar(fixture);
 
-    fixture.componentInstance.seleccionarEnvio(lista[1]);
-    fixture.detectChanges();
-    const opciones = Array.from(raiz.querySelectorAll('select option')).map((o) => (o as HTMLOptionElement).value);
+    boton(raiz, 'Ya la entregué')?.click();
+    await fixture.whenStable();
 
-    expect(opciones).toEqual(['EN_TRANSITO', 'FALLIDO']);
-  });
-
-  it('does not open the form for a finished envio', async () => {
-    const fixture = crear({ obtenerMisEnvios: () => of(lista) });
-    await estabilizar(fixture);
-
-    fixture.componentInstance.seleccionarEnvio(lista[0]);
-
-    expect(fixture.componentInstance['envioSeleccionado']()).toBeNull();
-  });
-
-  it('refreshes the list after saving a new state', async () => {
-    const obtenerMisEnvios = vi.fn(() => of(lista));
-    const cambiarEstadoEnvio = vi.fn(() => of(envio('e-pend', 'EN_TRANSITO')));
-    const fixture = crear({ obtenerMisEnvios, cambiarEstadoEnvio });
-    await estabilizar(fixture);
-
-    fixture.componentInstance.seleccionarEnvio(lista[1]);
-    fixture.componentInstance['cambioEstadoForm'].patchValue({ descripcionEvento: 'Salio a ruta' });
-    await fixture.componentInstance.guardarEstado();
-
-    expect(cambiarEstadoEnvio).toHaveBeenCalledWith('e-pend', {
-      estadoEnvio: 'EN_TRANSITO',
-      descripcionEvento: 'Salio a ruta',
+    expect(cambiarEstadoEnvio).toHaveBeenCalledWith('e-ruta', {
+      estadoEnvio: 'ENTREGADO',
+      descripcionEvento: 'Entregado al destinatario',
     });
     expect(obtenerMisEnvios).toHaveBeenCalledTimes(2);
     expect(fixture.componentInstance['envioSeleccionado']()).toBeNull();
   });
 
-  it('ignores a second save while one is in flight', async () => {
+  it('starts the route for a pending stop', async () => {
     const cambiarEstadoEnvio = vi.fn(() => of(envio('e-pend', 'EN_TRANSITO')));
-    const fixture = crear({ obtenerMisEnvios: () => of(lista), cambiarEstadoEnvio });
+    const fixture = crear({ ...base, obtenerMisEnvios: () => of([lista[1]]), cambiarEstadoEnvio });
+    const raiz = await estabilizar(fixture);
+
+    boton(raiz, 'Salir a entregar')?.click();
+    await fixture.whenStable();
+
+    expect(cambiarEstadoEnvio).toHaveBeenCalledWith('e-pend', {
+      estadoEnvio: 'EN_TRANSITO',
+      descripcionEvento: 'Salió a reparto',
+    });
+  });
+
+  it('asks for a reason before marking a failure and requires at least 4 characters', async () => {
+    const cambiarEstadoEnvio = vi.fn(() => of(envio('e-ruta', 'FALLIDO')));
+    const fixture = crear({ ...base, cambiarEstadoEnvio });
+    const raiz = await estabilizar(fixture);
+
+    boton(raiz, 'No pude entregarla')?.click();
+    fixture.detectChanges();
+    expect(raiz.querySelector('textarea')).not.toBeNull();
+
+    fixture.componentInstance['cambioEstadoForm'].patchValue({ descripcionEvento: 'no' });
+    await fixture.componentInstance.guardarEstado();
+    expect(cambiarEstadoEnvio).not.toHaveBeenCalled();
+
+    fixture.componentInstance['cambioEstadoForm'].patchValue({ descripcionEvento: 'Nadie en casa' });
+    await fixture.componentInstance.guardarEstado();
+    expect(cambiarEstadoEnvio).toHaveBeenCalledWith('e-ruta', {
+      estadoEnvio: 'FALLIDO',
+      descripcionEvento: 'Nadie en casa',
+    });
+    expect(fixture.componentInstance['pidiendoMotivo']()).toBe(false);
+  });
+
+  it('closes the reason panel on cancel without saving', async () => {
+    const cambiarEstadoEnvio = vi.fn();
+    const fixture = crear({ ...base, cambiarEstadoEnvio });
+    const raiz = await estabilizar(fixture);
+
+    boton(raiz, 'No pude entregarla')?.click();
+    fixture.detectChanges();
+    boton(raiz, 'Cancelar')?.click();
+    fixture.detectChanges();
+
+    expect(raiz.querySelector('textarea')).toBeNull();
+    expect(cambiarEstadoEnvio).not.toHaveBeenCalled();
+  });
+
+  it('ignores a second action while one is in flight', async () => {
+    const cambiarEstadoEnvio = vi.fn(() => of(envio('e-ruta', 'ENTREGADO')));
+    const fixture = crear({ ...base, cambiarEstadoEnvio });
     await estabilizar(fixture);
 
-    fixture.componentInstance.seleccionarEnvio(lista[1]);
-    fixture.componentInstance['cambioEstadoForm'].patchValue({ descripcionEvento: 'Salio a ruta' });
     fixture.componentInstance['saving'].set(true);
-    await fixture.componentInstance.guardarEstado();
+    await fixture.componentInstance.registrar('ENTREGADO', 'Entregado al destinatario');
+
+    expect(cambiarEstadoEnvio).not.toHaveBeenCalled();
+  });
+
+  it('rejects a transition the current state does not allow', async () => {
+    const cambiarEstadoEnvio = vi.fn();
+    const fixture = crear({ ...base, cambiarEstadoEnvio });
+    await estabilizar(fixture);
+
+    await fixture.componentInstance.registrar('EN_TRANSITO', 'Salió a reparto');
 
     expect(cambiarEstadoEnvio).not.toHaveBeenCalled();
   });
@@ -106,12 +193,10 @@ describe('EnviosComponent', () => {
 
   async function guardarConFallo(fallo: HttpErrorResponse, listados = vi.fn(() => of(lista))) {
     const cambiarEstadoEnvio = vi.fn(() => throwError(() => fallo));
-    const fixture = crear({ obtenerMisEnvios: listados, cambiarEstadoEnvio });
+    const fixture = crear({ ...base, obtenerMisEnvios: listados, cambiarEstadoEnvio });
     const raiz = await estabilizar(fixture);
 
-    fixture.componentInstance.seleccionarEnvio(lista[1]);
-    fixture.componentInstance['cambioEstadoForm'].patchValue({ descripcionEvento: 'Salio a ruta' });
-    await fixture.componentInstance.guardarEstado();
+    await fixture.componentInstance.registrar('ENTREGADO', 'Entregado al destinatario');
     fixture.detectChanges();
 
     return { raiz, listados, fixture };
@@ -160,7 +245,7 @@ describe('EnviosComponent', () => {
 
   it('runs a queued reload right after the one in flight', async () => {
     const obtenerMisEnvios = vi.fn(() => of(lista));
-    const fixture = crear({ obtenerMisEnvios });
+    const fixture = crear({ ...base, obtenerMisEnvios });
     await estabilizar(fixture);
     obtenerMisEnvios.mockClear();
 
@@ -171,17 +256,5 @@ describe('EnviosComponent', () => {
     ]);
 
     expect(obtenerMisEnvios).toHaveBeenCalledTimes(2);
-  });
-
-  it('counts pendientes, en tránsito, entregados and fallidos so they add up to the total', async () => {
-    const todos = [...lista, envio('e-fail', 'FALLIDO')];
-    const fixture = crear({ obtenerMisEnvios: () => of(todos) });
-    const raiz = await estabilizar(fixture);
-    const instancia = fixture.componentInstance;
-
-    expect(instancia['pendientes']() + instancia['enTransito']() + instancia['entregados']() + instancia['fallidos']()).toBe(
-      todos.length,
-    );
-    expect(raiz.textContent).toContain('Fallidos');
   });
 });

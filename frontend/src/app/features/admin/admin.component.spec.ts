@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { Subject, of, throwError } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { BffService, EnvioResponseDto, PedidoResponseDto, UsuarioDto } from '../../core/services/bff.service';
@@ -38,6 +39,7 @@ function crear(bff: Partial<BffService>) {
   TestBed.configureTestingModule({
     imports: [AdminComponent],
     providers: [
+      provideRouter([]),
       { provide: AuthService, useValue: authAdmin },
       { provide: BffService, useValue: bff },
     ],
@@ -52,6 +54,10 @@ async function estabilizar(fixture: ReturnType<typeof crear>): Promise<HTMLEleme
   await fixture.whenStable();
   fixture.detectChanges();
   return fixture.nativeElement as HTMLElement;
+}
+
+function idsEnEspera(raiz: HTMLElement): string[] {
+  return Array.from(raiz.querySelectorAll('.esperan li[data-pedido]')).map((fila) => fila.getAttribute('data-pedido') ?? '');
 }
 
 function valoresDeSelect(raiz: HTMLElement, indice: number): string[] {
@@ -111,31 +117,72 @@ describe('AdminComponent', () => {
   it('offers only CREADO pedidos without any envio, excluding FALLIDO ones', async () => {
     const raiz = await estabilizar(crear(bffBase()));
 
-    expect(valoresDeSelect(raiz, 0)).toEqual(['p1']);
+    expect(idsEnEspera(raiz)).toEqual(['p1']);
   });
 
   it('lists only repartidores in the selector', async () => {
     const raiz = await estabilizar(crear(bffBase()));
 
-    expect(valoresDeSelect(raiz, 1)).toEqual(['r1']);
+    expect(valoresDeSelect(raiz, 0)).toEqual(['r1']);
   });
 
   it('shows a FALLIDO envio as Fallido even though the pedido is still CREADO and counts it', async () => {
     const fixture = crear(bffBase());
     const raiz = await estabilizar(fixture);
-    const fila = Array.from(raiz.querySelectorAll('tbody tr')).find((tr) => tr.textContent?.includes('#P5'));
+    const fila = Array.from(raiz.querySelectorAll('.pedidos-lista li')).find((tr) => tr.textContent?.includes('#P5'));
 
     expect(fila?.textContent).toContain('Fallido');
-    expect(fila?.querySelector('.badge-error')).not.toBeNull();
+    expect(fila?.querySelector('.fila-estado--fail')).not.toBeNull();
     expect(fixture.componentInstance['fallidos']()).toBe(1);
   });
 
   it('prefers the envio state when it disagrees with the pedido state', async () => {
     const raiz = await estabilizar(crear(bffBase()));
-    const filas = Array.from(raiz.querySelectorAll('tbody tr')).map((tr) => tr.textContent ?? '');
+    const filas = Array.from(raiz.querySelectorAll('.pedidos-lista li')).map((tr) => tr.textContent ?? '');
 
     expect(filas.find((texto) => texto.includes('#P6'))).toContain('En tránsito');
     expect(filas.find((texto) => texto.includes('#P2'))).toContain('Asignado');
+  });
+
+  it('writes a sentence in the headline from the pedidos waiting for a repartidor', async () => {
+    const raiz = await estabilizar(crear(bffBase()));
+
+    expect(raiz.querySelector('h1')?.textContent).toContain('1 pedido espera repartidor');
+  });
+
+  it('summarizes each repartidor route in words', async () => {
+    const raiz = await estabilizar(crear(bffBase()));
+    const fila = raiz.querySelector('.ruta-fila');
+
+    expect(fila?.textContent).toContain('Rita Repartidora');
+    expect(fila?.textContent).toContain('1 sin entregar');
+    expect(fila?.querySelectorAll('.parada').length).toBe(4);
+  });
+
+  it('assigns a pedido with the repartidor chosen in its own row', async () => {
+    const crearEnvio = vi.fn(() => of(envio('p1', 'PENDIENTE')));
+    const fixture = crear({ ...bffBase(), crearEnvio });
+    const raiz = await estabilizar(fixture);
+
+    const selector = raiz.querySelector('.esperan select') as HTMLSelectElement;
+    selector.value = 'r1';
+    selector.dispatchEvent(new Event('change'));
+    (raiz.querySelector('.esperan li button') as HTMLButtonElement).click();
+    await estabilizar(fixture);
+
+    expect(crearEnvio).toHaveBeenCalledWith({ pedidoId: 'p1', repartidorId: 'r1', fechaEntregaEstimada: null });
+  });
+
+  it('asks to choose a repartidor before assigning from a row', async () => {
+    const crearEnvio = vi.fn(() => of(envio('p1', 'PENDIENTE')));
+    const fixture = crear({ ...bffBase(), crearEnvio });
+    const raiz = await estabilizar(fixture);
+
+    (raiz.querySelector('.esperan li button') as HTMLButtonElement).click();
+    await estabilizar(fixture);
+
+    expect(crearEnvio).not.toHaveBeenCalled();
+    expect(raiz.textContent).toContain('Elige un repartidor para el pedido #P1');
   });
 
   it('removes the assigned pedido from the options after a successful assignment', async () => {
@@ -151,7 +198,7 @@ describe('AdminComponent', () => {
     fixture.detectChanges();
 
     expect(crearEnvio).toHaveBeenCalledTimes(1);
-    expect(valoresDeSelect(raiz, 0)).toEqual([]);
+    expect(idsEnEspera(raiz)).toEqual([]);
     expect(raiz.textContent).toContain('asignado correctamente');
   });
 
@@ -169,7 +216,7 @@ describe('AdminComponent', () => {
 
     expect(raiz.textContent).toContain('Este pedido ya tiene un envío asignado');
     expect(obtenerEnvios).toHaveBeenCalledTimes(2);
-    expect(valoresDeSelect(raiz, 0)).toEqual([]);
+    expect(idsEnEspera(raiz)).toEqual([]);
     expect(fixture.componentInstance['saving']()).toBe(false);
   });
 
@@ -247,7 +294,7 @@ describe('AdminComponent', () => {
     fixture.componentInstance.seleccionarFiltro('finalizado');
     fixture.detectChanges();
 
-    const texto = Array.from(raiz.querySelectorAll('tbody tr'))
+    const texto = Array.from(raiz.querySelectorAll('.pedidos-lista li'))
       .map((fila) => fila.textContent)
       .join(' ');
     expect(texto).toContain('Entregado');

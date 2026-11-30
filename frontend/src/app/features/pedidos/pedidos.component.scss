@@ -1,0 +1,277 @@
+.pedidos {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+
+.pedidos__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.pedidos__cabecera .titular {
+  flex: 1 1 320px;
+  max-width: 18ch;
+  margin: 0;
+}
+
+.activo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 40px;
+  align-items: stretch;
+}
+
+.activo__etiqueta {
+  flex: 1 1 340px;
+}
+
+.activo__contenido {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding-right: 18px;
+}
+
+.activo__contenido .etiqueta-envio__campo {
+  flex: 1;
+}
+
+.activo__barras {
+  display: flex;
+  height: 56px;
+  gap: 2px;
+}
+
+.activo__barras span {
+  background: var(--ink);
+}
+
+.activo__referencia {
+  margin: 8px 0 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+}
+
+.activo__recorrido {
+  flex: 1 1 380px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+}
+
+.activo__recorrido .btn {
+  align-self: flex-start;
+}
+
+.detalle {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding-top: 24px;
+  border-top: 3px solid var(--ink);
+}
+
+.detalle__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.detalle__titulo,
+.seccion-titulo {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 800;
+  font-stretch: 125%;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+
+.detalle__cuerpo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 40px;
+}
+
+.detalle__cuerpo .ruta {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.detalle__datos {
+  flex: 1 1 280px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.detalle__datos p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.inferior {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 48px;
+  align-items: flex-start;
+}
+
+.historial {
+  flex: 1 1 420px;
+  min-width: 0;
+}
+
+.historial .seccion-titulo {
+  margin-bottom: 12px;
+}
+
+.historial .lista-filas .btn {
+  min-height: 44px;
+  padding: 8px 14px;
+}
+
+.vacio {
+  margin: 0;
+  max-width: 44ch;
+  color: var(--muted);
+  font-size: 1.05rem;
+}
+
+.vacio strong {
+  display: block;
+  color: var(--ink);
+}
+
+.formulario {
+  flex: 1 1 380px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px;
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.formulario__paso {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--rule);
+}
+
+.segmentos {
+  display: flex;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.segmentos legend {
+  padding: 0;
+  margin-bottom: 10px;
+  font-size: 0.95rem;
+}
+
+.segmento {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 12px 6px;
+  border: 2px solid var(--muted);
+  font-size: 0.95rem;
+  text-align: center;
+  cursor: pointer;
+}
+
+.segmento + .segmento {
+  margin-left: -2px;
+}
+
+.segmento input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+
+.segmento:has(input:checked) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 700;
+  z-index: 1;
+}
+
+.segmento:has(input:focus-visible) {
+  outline: 3px solid var(--sheet);
+  outline-offset: 2px;
+  z-index: 2;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-size: 0.95rem;
+}
+
+.campo__error {
+  color: #fecaca;
+  font-weight: 600;
+}
+
+.formulario__rejilla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.formulario__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.formulario__acciones .btn--primario {
+  flex: 1 1 180px;
+}
+
+.formulario .btn--linea {
+  color: var(--paper);
+  border-color: var(--paper);
+  background: transparent;
+}
+
+.formulario .notice {
+  margin: 0;
+}
+
+@media (max-width: 480px) {
+  .formulario__rejilla {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .activo__recorrido .ruta {
+    --punto: 18px;
+  }
+}
