@@ -62,7 +62,7 @@ class PedidoConcurrenciaTest {
 
                 Future<?> asignado = ejecutor.submit(() -> {
                     esperar(salida);
-                    pedidoService.sincronizarConEnvioAsignado(pedidoId);
+                    pedidoService.sincronizarConEnvioAsignado(pedidoId, null);
                 });
                 Future<?> entregado = ejecutor.submit(() -> {
                     esperar(salida);

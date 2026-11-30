@@ -79,6 +79,11 @@ rabbitmq:
     routing-key: envio.estado_cambiado
     dead-letter-queue: pedidos.envio.estado_cambiado.dlq
     dead-letter-routing-key: pedidos.envio.estado_cambiado.dlq
+  envio-eliminado:
+    queue: pedidos.envio.eliminado
+    routing-key: envio.eliminado
+    dead-letter-queue: pedidos.envio.eliminado.dlq
+    dead-letter-routing-key: pedidos.envio.eliminado.dlq
 
 internal:
   token: ${INTERNAL_TOKEN}

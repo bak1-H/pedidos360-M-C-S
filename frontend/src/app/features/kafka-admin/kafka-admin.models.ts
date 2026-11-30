@@ -80,6 +80,18 @@ export interface Nodo {
   rack: string | null;
 }
 
+export const LIMITES_MENSAJES = [10, 20, 50, 100] as const;
+
+export interface MensajeKafka {
+  particion: number;
+  offset: number;
+  timestamp: string;
+  clave: string | null;
+  valor: string | null;
+  truncado: boolean;
+  headers: Record<string, string | null>;
+}
+
 export interface Cluster {
   clusterId: string;
   controlador: Nodo | null;

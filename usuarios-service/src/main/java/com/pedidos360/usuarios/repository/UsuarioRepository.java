@@ -11,4 +11,6 @@ public interface UsuarioRepository extends JpaRepository<Usuario, UUID> {
     Optional<Usuario> findByAzureAdObjectId(String azureAdObjectId);
 
     boolean existsByAzureAdObjectId(String azureAdObjectId);
+
+    boolean existsByEmailIgnoreCase(String email);
 }

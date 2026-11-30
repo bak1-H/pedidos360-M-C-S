@@ -8,6 +8,7 @@ import com.pedidos360.bff.dto.PedidoConTrackingResponse;
 import com.pedidos360.bff.dto.PedidoRequestDto;
 import com.pedidos360.bff.dto.PedidoResponseDto;
 import com.pedidos360.bff.exception.AccesoNoAutorizadoException;
+import com.pedidos360.bff.exception.ConflictoException;
 import com.pedidos360.bff.exception.RecursoNoEncontradoException;
 import com.pedidos360.bff.security.IdentidadInterna;
 import jakarta.validation.Valid;
@@ -90,7 +91,11 @@ public class PedidosBffController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
-        pedidosClient.eliminar(id, IdentidadInterna.desde(jwt));
+        IdentidadInterna identidad = IdentidadInterna.desde(jwt);
+        if (enviosClient.buscarPorPedido(id, identidad).isPresent()) {
+            throw new ConflictoException("No se puede eliminar un pedido que tiene un envío asociado");
+        }
+        pedidosClient.eliminar(id, identidad);
         return ResponseEntity.noContent().build();
     }
 }

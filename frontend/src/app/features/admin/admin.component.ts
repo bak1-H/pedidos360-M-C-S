@@ -26,7 +26,7 @@ import {
 export type FiltroPedidos = GrupoEstado | 'todos';
 
 export interface EliminacionPendiente {
-  tipo: 'pedido' | 'envio' | 'usuario';
+  tipo: 'pedido' | 'envio';
   id: string;
   descripcion: string;
 }
@@ -176,10 +176,6 @@ export class AdminComponent {
         descripcion: `el envío ${referenciaCorta(envio.id)} del pedido ${referenciaCorta(pedido.id)}`,
       });
     }
-  }
-
-  pedirEliminarUsuario(usuario: UsuarioDto): void {
-    this.pedirEliminacion({ tipo: 'usuario', id: usuario.id, descripcion: `al usuario ${usuario.nombre}` });
   }
 
   cancelarEliminacion(): void {
@@ -374,15 +370,13 @@ export class AdminComponent {
         return this.bff.eliminarPedido(pendiente.id);
       case 'envio':
         return this.bff.eliminarEnvio(pendiente.id);
-      case 'usuario':
-        return this.bff.eliminarUsuario(pendiente.id);
     }
   }
 
   private mensajeDeFalloAlEliminar(causa: unknown): string {
     switch (codigoDeError(causa)) {
       case 'CONFLICTO':
-        return 'No se puede eliminar en el estado actual o se trata de tu propio usuario. Actualizamos la información.';
+        return 'No se puede eliminar en el estado actual. Actualizamos la información.';
       case 'ENVIO_NO_ELIMINABLE':
         return 'Solo se puede eliminar un envío pendiente o fallido. Actualizamos la información.';
       case 'NO_ENCONTRADO':

@@ -13,6 +13,13 @@ spring:
 internal:
   token: ${INTERNAL_TOKEN}
 
+graph:
+  tenant-id: ${GRAPH_TENANT_ID:}
+  client-id: ${GRAPH_CLIENT_ID:}
+  client-secret: ${GRAPH_CLIENT_SECRET:}
+  user-domain: ${GRAPH_USER_DOMAIN:}
+  api-client-id: ${AZURE_API_CLIENT_ID:}
+
 management:
   endpoints:
     web:

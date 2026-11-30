@@ -14,6 +14,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnDefault;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -52,10 +53,21 @@ public class Usuario {
     @Column(name = "fecha_creacion", nullable = false, updatable = false)
     private LocalDateTime fechaCreacion;
 
+    @ColumnDefault("false")
+    @Column(name = "creado_por_app")
+    private Boolean creadoPorApp;
+
+    public boolean esCreadoPorApp() {
+        return Boolean.TRUE.equals(creadoPorApp);
+    }
+
     @PrePersist
     void alCrear() {
         if (fechaCreacion == null) {
             fechaCreacion = LocalDateTime.now();
+        }
+        if (creadoPorApp == null) {
+            creadoPorApp = false;
         }
         if (rol == null) {
             rol = Rol.CLIENTE;

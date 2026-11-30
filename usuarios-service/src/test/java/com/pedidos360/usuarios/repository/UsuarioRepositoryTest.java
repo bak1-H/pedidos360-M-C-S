@@ -55,6 +55,17 @@ class UsuarioRepositoryTest {
     }
 
     @Test
+    @DisplayName("creadoPorApp queda en false por defecto y existsByEmailIgnoreCase ignora mayusculas")
+    void creadoPorAppPorDefectoYBusquedaPorCorreo() {
+        Usuario guardado = usuarioRepository.save(nuevoUsuario("oid-jkl-000"));
+        entityManager.flush();
+
+        assertThat(guardado.esCreadoPorApp()).isFalse();
+        assertThat(usuarioRepository.existsByEmailIgnoreCase("SEBASTIAN@pedidos360.cl")).isTrue();
+        assertThat(usuarioRepository.existsByEmailIgnoreCase("otro@pedidos360.cl")).isFalse();
+    }
+
+    @Test
     @DisplayName("existsByAzureAdObjectId distingue un oid registrado de uno que no")
     void existsByAzureAdObjectId() {
         usuarioRepository.save(nuevoUsuario("oid-ghi-789"));

@@ -65,8 +65,11 @@ describe('KafkaAdminComponent', () => {
     const filas = (fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr');
 
     expect(filas.length).toBe(2);
-    expect((filas[0].querySelectorAll('button')[1] as HTMLButtonElement).disabled).toBe(true);
-    expect((filas[1].querySelectorAll('button')[1] as HTMLButtonElement).disabled).toBe(false);
+    const eliminar = (fila: Element) =>
+      Array.from(fila.querySelectorAll('button')).find((boton) => boton.textContent?.trim().startsWith('Eliminar')) as HTMLButtonElement;
+
+    expect(eliminar(filas[0]).disabled).toBe(true);
+    expect(eliminar(filas[1]).disabled).toBe(false);
   });
 
   it('does not call the service when the topic name is invalid', async () => {
@@ -98,7 +101,9 @@ describe('KafkaAdminComponent', () => {
     const fixture = await cargada({ eliminarTopico });
     const html = fixture.nativeElement as HTMLElement;
 
-    (html.querySelectorAll('tbody tr')[1].querySelectorAll('button')[1] as HTMLButtonElement).click();
+    (Array.from(html.querySelectorAll('tbody tr')[1].querySelectorAll('button')).find((boton) =>
+      boton.textContent?.trim().startsWith('Eliminar'),
+    ) as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(eliminarTopico).not.toHaveBeenCalled();
 
@@ -138,5 +143,87 @@ describe('KafkaAdminComponent', () => {
     await enviar(fixture, '#form-crear-topico');
 
     expect(html.querySelector('[role="alert"]')?.textContent).toContain('El tópico ya existe');
+  });
+
+  describe('message viewer', () => {
+    const mensajes = [
+      {
+        particion: 0,
+        offset: 12,
+        timestamp: '2026-11-30T15:00:00Z',
+        clave: 'p1',
+        valor: '{"estado":"CREADO"}',
+        truncado: false,
+        headers: { origen: 'pedidos' },
+      },
+      { particion: 1, offset: 3, timestamp: '2026-11-30T14:59:00Z', clave: null, valor: 'texto', truncado: true, headers: {} },
+    ];
+
+    const botonVerMensajes = (html: HTMLElement) =>
+      Array.from(html.querySelectorAll('tbody tr')[1].querySelectorAll('button')).find((boton) =>
+        boton.textContent?.trim().startsWith('Ver mensajes'),
+      ) as HTMLButtonElement;
+
+    async function abrir(obtenerMensajes: ReturnType<typeof vi.fn>) {
+      const fixture = await cargada({ obtenerMensajes: obtenerMensajes as never });
+      const html = fixture.nativeElement as HTMLElement;
+      botonVerMensajes(html).click();
+      await new Promise((resolver) => setTimeout(resolver));
+      await fixture.whenStable();
+      fixture.detectChanges();
+      return { fixture, html };
+    }
+
+    it('loads the latest 20 messages of the chosen topic and renders them', async () => {
+      const obtenerMensajes = vi.fn(() => of(mensajes));
+      const { html } = await abrir(obtenerMensajes);
+
+      expect(obtenerMensajes).toHaveBeenCalledWith('temporal', 20);
+      expect(html.querySelector('#mensajes-titulo')?.textContent).toContain('temporal');
+      expect(html.textContent).toContain('{"estado":"CREADO"}');
+      expect(html.textContent).toContain('Valor truncado a 4 KB.');
+      expect(html.textContent).toContain('origen');
+    });
+
+    it('reloads with the new limit and on refresh', async () => {
+      const obtenerMensajes = vi.fn(() => of(mensajes));
+      const { fixture, html } = await abrir(obtenerMensajes);
+
+      const selector = html.querySelector('#mensajes-limite') as HTMLSelectElement;
+      selector.value = '50';
+      selector.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+      (html.querySelector('#mensajes-recargar') as HTMLButtonElement).click();
+      await fixture.whenStable();
+
+      expect(obtenerMensajes).toHaveBeenNthCalledWith(2, 'temporal', 50);
+      expect(obtenerMensajes).toHaveBeenCalledTimes(3);
+    });
+
+    it('pretty prints JSON values only when the toggle is on', async () => {
+      const { fixture, html } = await abrir(vi.fn(() => of(mensajes)));
+
+      expect(html.querySelector('pre')?.textContent).toBe('{"estado":"CREADO"}');
+
+      (html.querySelector('#mensajes-json') as HTMLInputElement).click();
+      fixture.detectChanges();
+
+      expect(html.querySelector('pre')?.textContent).toBe('{\n  "estado": "CREADO"\n}');
+    });
+
+    it('shows the error and keeps the panel when the read fails', async () => {
+      const { html } = await abrir(
+        vi.fn(() => throwError(() => new HttpErrorResponse({ status: 404, error: { mensaje: 'El tópico no existe' } }))),
+      );
+
+      expect(html.querySelector('#mensajes-titulo')).not.toBeNull();
+      expect(html.querySelector('[role="alert"]')?.textContent).toContain('El tópico no existe');
+    });
+
+    it('shows an empty state for a topic without messages', async () => {
+      const { html } = await abrir(vi.fn(() => of([])));
+
+      expect(html.textContent).toContain('Este tópico no tiene mensajes.');
+    });
   });
 });

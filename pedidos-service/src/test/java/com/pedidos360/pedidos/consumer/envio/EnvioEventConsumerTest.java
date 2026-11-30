@@ -50,12 +50,13 @@ class EnvioEventConsumerTest {
     @Test
     void envioAsignadoValidoSincronizaYConfirma() throws IOException {
         UUID pedidoId = UUID.randomUUID();
-        String cuerpo = "{\"envioId\":\"" + UUID.randomUUID() + "\",\"pedidoId\":\"" + pedidoId
+        UUID envioId = UUID.randomUUID();
+        String cuerpo = "{\"envioId\":\"" + envioId + "\",\"pedidoId\":\"" + pedidoId
                 + "\",\"repartidorId\":\"" + UUID.randomUUID() + "\",\"fechaEntregaEstimada\":null}";
 
         consumer().alAsignarEnvio(mensaje(cuerpo, false), channel, TAG);
 
-        verify(pedidoService).sincronizarConEnvioAsignado(pedidoId);
+        verify(pedidoService).sincronizarConEnvioAsignado(pedidoId, envioId);
         verify(channel).basicAck(TAG, false);
         verifyNoMoreInteractions(channel);
     }
@@ -73,6 +74,28 @@ class EnvioEventConsumerTest {
     }
 
     @Test
+    void envioEliminadoValidoSincronizaYConfirma() throws IOException {
+        UUID pedidoId = UUID.randomUUID();
+        UUID envioId = UUID.randomUUID();
+        String cuerpo = "{\"envioId\":\"" + envioId + "\",\"pedidoId\":\"" + pedidoId
+                + "\",\"fecha\":\"2026-10-10T20:00:00\"}";
+
+        consumer().alEliminarEnvio(mensaje(cuerpo, false), channel, TAG);
+
+        verify(pedidoService).sincronizarConEnvioEliminado(pedidoId, envioId);
+        verify(channel).basicAck(TAG, false);
+        verifyNoMoreInteractions(channel);
+    }
+
+    @Test
+    void envioEliminadoSinPedidoSeDescartaHaciaLaDlq() throws IOException {
+        consumer().alEliminarEnvio(mensaje("{\"envioId\":null,\"pedidoId\":null}", false), channel, TAG);
+
+        verify(channel).basicNack(TAG, false, false);
+        verifyNoInteractions(pedidoService);
+    }
+
+    @Test
     void unPayloadInvalidoSeDescartaHaciaLaDlqSinTocarElPedido() throws IOException {
         consumer().alAsignarEnvio(mensaje("{\"pedidoId\":null}", false), channel, TAG);
         consumer().alCambiarEstadoDeEnvio(mensaje("no es json", false), channel, TAG);
@@ -86,7 +109,7 @@ class EnvioEventConsumerTest {
     @Test
     void unaFallaTransitoriaSeReencolaUnaVezYLuegoSeDescarta() throws IOException {
         UUID pedidoId = UUID.randomUUID();
-        doThrow(new IllegalStateException("base caida")).when(pedidoService).sincronizarConEnvioAsignado(pedidoId);
+        doThrow(new IllegalStateException("base caida")).when(pedidoService).sincronizarConEnvioAsignado(pedidoId, null);
         String cuerpo = "{\"envioId\":null,\"pedidoId\":\"" + pedidoId + "\"}";
 
         consumer().alAsignarEnvio(mensaje(cuerpo, false), channel, TAG);

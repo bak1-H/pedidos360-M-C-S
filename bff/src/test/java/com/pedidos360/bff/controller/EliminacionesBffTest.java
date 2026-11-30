@@ -7,6 +7,7 @@ import com.pedidos360.bff.client.PedidosClient;
 import com.pedidos360.bff.client.UsuariosClient;
 import com.pedidos360.bff.dto.CrearPedidoRequest;
 import com.pedidos360.bff.dto.DetallePedidoDto;
+import com.pedidos360.bff.dto.EnvioResponseDto;
 import com.pedidos360.bff.dto.PaqueteDto;
 import com.pedidos360.bff.dto.PedidoResponseDto;
 import com.pedidos360.bff.exception.ConflictoException;
@@ -28,6 +29,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -100,6 +102,21 @@ class EliminacionesBffTest {
                 .andExpect(status().isNoContent());
 
         verify(pedidosClient).eliminar(eq(id), any());
+    }
+
+    @Test
+    @DisplayName("DELETE /bff/pedidos/{id} con un envio asociado devuelve 409 y no elimina el pedido")
+    void pedidoConEnvioNoSeElimina() throws Exception {
+        autenticarComo("ADMIN");
+        UUID id = UUID.randomUUID();
+        when(enviosClient.buscarPorPedido(eq(id), any())).thenReturn(Optional.of(new EnvioResponseDto(
+                UUID.randomUUID(), id, UUID.randomUUID(), "PENDIENTE", null, null)));
+
+        mockMvc.perform(delete("/bff/pedidos/{id}", id).header(HttpHeaders.AUTHORIZATION, AUTORIZACION))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("CONFLICTO"));
+
+        verify(pedidosClient, never()).eliminar(any(), any());
     }
 
     @Test

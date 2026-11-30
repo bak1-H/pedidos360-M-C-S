@@ -3,8 +3,21 @@
 <div class="app-shell">
   <header class="navbar" (keydown.escape)="cerrarMenu()">
     <a class="nav-brand" routerLink="/" (click)="cerrarMenu()">
-      <span class="brand-mark" aria-hidden="true"></span>
-      <span class="brand-name">{{ appName }}</span>
+      <svg
+        class="brand-logo"
+        role="img"
+        aria-label="Pedidos360"
+        viewBox="0 0 88 32"
+        focusable="false"
+      >
+        <g fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 27V5h8.5a6.5 6.5 0 0 1 0 13H5" />
+          <path d="M25 8c2-2.5 7-3.5 10-.5 2.5 3-.5 7.5-5 8.5 5.5 0 8.5 4.5 6.5 8.5-2.5 4-9 3.5-12 0" />
+          <path d="M55 6.5c-6.5-.5-10.5 5.5-10.5 13" />
+          <circle cx="50.8" cy="20.2" r="6.3" />
+        </g>
+        <ellipse class="logo-accent" cx="74" cy="16" rx="7.5" ry="11" fill="none" stroke-width="3.6" />
+      </svg>
     </a>
 
     <button

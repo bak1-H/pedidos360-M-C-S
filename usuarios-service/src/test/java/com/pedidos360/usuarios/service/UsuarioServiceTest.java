@@ -95,29 +95,4 @@ class UsuarioServiceTest {
 
         assertThat(usuarioService.actualizarRol(id, Rol.ADMIN).rol()).isEqualTo(Rol.ADMIN);
     }
-
-    @Test
-    @DisplayName("eliminar() borra el usuario existente")
-    void eliminarBorraElUsuario() {
-        UUID id = UUID.randomUUID();
-        Usuario usuario = Usuario.builder().azureAdObjectId("oid-9").nombre("Ana").email("a@p.cl").rol(Rol.CLIENTE).build();
-        when(usuarioRepository.findById(id)).thenReturn(Optional.of(usuario));
-
-        usuarioService.eliminar(id);
-
-        verify(usuarioRepository).delete(usuario);
-    }
-
-    @Test
-    @DisplayName("eliminar() lanza RecursoNoEncontradoException si el id no existe")
-    void eliminarRechazaIdInexistente() {
-        UUID id = UUID.randomUUID();
-        when(usuarioRepository.findById(id)).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> usuarioService.eliminar(id))
-                .isInstanceOf(RecursoNoEncontradoException.class)
-                .hasMessageContaining(id.toString());
-
-        verify(usuarioRepository, never()).delete(any());
-    }
 }

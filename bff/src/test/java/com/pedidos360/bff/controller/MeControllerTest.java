@@ -58,7 +58,7 @@ class MeControllerTest {
     }
 
     private UsuarioDto usuarioConRol(UUID id, String rol) {
-        return new UsuarioDto(id, "oid-1", "Ana Soto", "ana@pedidos360.cl", rol, null);
+        return new UsuarioDto(id, "oid-1", "Ana Soto", "ana@pedidos360.cl", rol, null, false);
     }
 
     @Test

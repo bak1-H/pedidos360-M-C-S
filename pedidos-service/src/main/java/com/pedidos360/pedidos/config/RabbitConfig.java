@@ -50,6 +50,26 @@ public class RabbitConfig {
     }
 
     @Bean
+    public Queue envioEliminadoQueue() {
+        return colaConDeadLetter(topology.envioEliminado());
+    }
+
+    @Bean
+    public Queue envioEliminadoDeadLetterQueue() {
+        return colaMuerta(topology.envioEliminado());
+    }
+
+    @Bean
+    public Binding envioEliminadoBinding() {
+        return enlaceDeEvento(envioEliminadoQueue(), topology.envioEliminado());
+    }
+
+    @Bean
+    public Binding envioEliminadoDeadLetterBinding() {
+        return enlaceMuerto(envioEliminadoDeadLetterQueue(), topology.envioEliminado());
+    }
+
+    @Bean
     public Queue envioAsignadoDeadLetterQueue() {
         return colaMuerta(topology.envioAsignado());
     }

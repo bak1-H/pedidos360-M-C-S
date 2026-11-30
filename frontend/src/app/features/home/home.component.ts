@@ -47,6 +47,12 @@ export class HomeComponent {
       roles: ['ADMIN'],
     },
     {
+      label: 'Usuarios',
+      path: '/usuarios',
+      descripcion: 'Crea cuentas con su rol, cambia roles y elimina las cuentas creadas desde la aplicación.',
+      roles: ['ADMIN'],
+    },
+    {
       label: 'Notificaciones',
       path: '/notificaciones',
       descripcion: 'Observa los eventos consumidos y el estado de las colas de mensajes.',

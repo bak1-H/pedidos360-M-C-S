@@ -55,6 +55,24 @@ describe('KafkaAdminService', () => {
     req.flush({});
   });
 
+  it('requests the latest messages with the limit', () => {
+    servicio.obtenerMensajes('t.a', 50).subscribe();
+
+    const req = http.expectOne((peticion) => peticion.url === `${base}/topicos/t.a/mensajes`);
+    expect(req.request.method).toBe('GET');
+    expect(req.request.params.get('limite')).toBe('50');
+    expect(req.request.params.has('particion')).toBe(false);
+    req.flush([]);
+  });
+
+  it('adds the partition filter and encodes the topic name', () => {
+    servicio.obtenerMensajes('a b', 10, 2).subscribe();
+
+    const req = http.expectOne((peticion) => peticion.url === `${base}/topicos/a%20b/mensajes`);
+    expect(req.request.params.get('particion')).toBe('2');
+    req.flush([]);
+  });
+
   it('increases partitions', () => {
     servicio.aumentarParticiones('t.a', { total: 6 }).subscribe();
 

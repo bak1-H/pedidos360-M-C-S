@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
@@ -32,6 +33,17 @@ public class KafkaAdminBffController {
     @GetMapping("/topicos/{nombre}")
     public Object obtenerTopico(@PathVariable String nombre) {
         return kafkaAdminClient.consultar(BASE + "/topicos/{nombre}", nombre);
+    }
+
+    @GetMapping("/topicos/{nombre}/mensajes")
+    public Object mensajesDeTopico(@PathVariable String nombre,
+                                   @RequestParam(defaultValue = "20") int limite,
+                                   @RequestParam(required = false) Integer particion) {
+        if (particion == null) {
+            return kafkaAdminClient.consultar(BASE + "/topicos/{nombre}/mensajes?limite={limite}", nombre, limite);
+        }
+        return kafkaAdminClient.consultar(
+                BASE + "/topicos/{nombre}/mensajes?limite={limite}&particion={particion}", nombre, limite, particion);
     }
 
     @PostMapping("/topicos")

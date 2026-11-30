@@ -240,6 +240,11 @@ services:
       dockerfile: usuarios-service/Dockerfile
     environment:
       <<: [*spring-env, *db-env]
+      AZURE_API_CLIENT_ID: ${AZURE_API_CLIENT_ID:-}
+      GRAPH_TENANT_ID: ${GRAPH_TENANT_ID:-}
+      GRAPH_CLIENT_ID: ${GRAPH_CLIENT_ID:-}
+      GRAPH_CLIENT_SECRET: ${GRAPH_CLIENT_SECRET:-}
+      GRAPH_USER_DOMAIN: ${GRAPH_USER_DOMAIN:-}
     depends_on: *spring-deps
 
   pedidos-service:

@@ -27,6 +27,12 @@ export const routes: Routes = [
 		loadComponent: () => import('./features/admin/admin.component').then((module) => module.AdminComponent),
 	},
 	{
+		path: 'usuarios',
+		canActivate: [MsalGuard, roleGuard],
+		data: { roles: ['ADMIN'] },
+		loadComponent: () => import('./features/usuarios/usuarios.component').then((module) => module.UsuariosComponent),
+	},
+	{
 		path: 'notificaciones',
 		canActivate: [MsalGuard, roleGuard],
 		data: { roles: ['ADMIN'] },

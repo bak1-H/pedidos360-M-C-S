@@ -8,6 +8,7 @@ import com.pedidos360.envios.exception.EnvioDuplicadoException;
 import com.pedidos360.envios.exception.EnvioNoEliminableException;
 import com.pedidos360.envios.exception.TransicionInvalidaException;
 import com.pedidos360.envios.exception.ViolacionUnicidad;
+import com.pedidos360.envios.event.EnvioEliminadoEvent;
 import com.pedidos360.envios.event.EnvioEstadoCambiadoEvent;
 import com.pedidos360.envios.event.EnvioTrackingEvent;
 import com.pedidos360.envios.model.EstadoEnvio;
@@ -109,6 +110,7 @@ public class EnvioService {
             throw new EnvioNoEliminableException(envio.getEstadoEnvio());
         }
         envioRepository.delete(envio);
+        eventPublisher.publishEvent(new EnvioEliminadoEvent(envio.getId(), envio.getPedidoId(), LocalDateTime.now()));
     }
 
     private void publicarCambioDeEstado(EnvioResponseDTO envio, CambioEstadoEnvioDTO cambio) {

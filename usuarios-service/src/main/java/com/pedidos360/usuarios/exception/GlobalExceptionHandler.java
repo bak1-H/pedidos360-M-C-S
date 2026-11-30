@@ -1,5 +1,7 @@
 package com.pedidos360.usuarios.exception;
 
+import com.pedidos360.usuarios.graph.GraphException;
+import com.pedidos360.usuarios.graph.GraphNoConfiguradoException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
@@ -25,6 +27,34 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.CONFLICT)
                 .body(ErrorResponse.de(409, "USUARIO_DUPLICADO", ex.getMessage()));
+    }
+
+    @ExceptionHandler(UsuarioNoEliminableException.class)
+    public ResponseEntity<ErrorResponse> noEliminable(UsuarioNoEliminableException ex) {
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(ErrorResponse.de(409, "USUARIO_NO_ELIMINABLE", ex.getMessage()));
+    }
+
+    @ExceptionHandler(UsuarioNoModificableException.class)
+    public ResponseEntity<ErrorResponse> noModificable(UsuarioNoModificableException ex) {
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(ErrorResponse.de(409, "USUARIO_NO_MODIFICABLE", ex.getMessage()));
+    }
+
+    @ExceptionHandler(GraphNoConfiguradoException.class)
+    public ResponseEntity<ErrorResponse> graphNoConfigurado(GraphNoConfiguradoException ex) {
+        return ResponseEntity
+                .status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(ErrorResponse.de(503, "GRAPH_NO_CONFIGURADO", ex.getMessage()));
+    }
+
+    @ExceptionHandler(GraphException.class)
+    public ResponseEntity<ErrorResponse> graphFallo(GraphException ex) {
+        return ResponseEntity
+                .status(HttpStatus.BAD_GATEWAY)
+                .body(ErrorResponse.de(502, "GRAPH_ERROR", ex.getMessage()));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

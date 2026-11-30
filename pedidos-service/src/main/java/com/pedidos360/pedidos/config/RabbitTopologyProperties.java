@@ -8,7 +8,8 @@ public record RabbitTopologyProperties(
         String deadLetterExchange,
         RoutingKeys routingKeys,
         Canal envioAsignado,
-        Canal envioEstadoCambiado
+        Canal envioEstadoCambiado,
+        Canal envioEliminado
 ) {
 
     public record RoutingKeys(String pedidoCreado) {

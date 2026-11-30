@@ -9,5 +9,6 @@ public record UsuarioDto(
         String nombre,
         String email,
         String rol,
-        LocalDateTime fechaCreacion) {
+        LocalDateTime fechaCreacion,
+        boolean creadoPorApp) {
 }

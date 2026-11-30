@@ -45,6 +45,7 @@ rabbitmq:
   routing-keys:
     envio-asignado: envio.asignado
     envio-estado-cambiado: envio.estado_cambiado
+    envio-eliminado: envio.eliminado
 
 internal:
   token: ${INTERNAL_TOKEN}

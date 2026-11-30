@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { appSettings } from '../../core/config/app-settings';
@@ -9,6 +9,7 @@ import {
   CrearTopicoRequest,
   GrupoDetalle,
   GrupoResumen,
+  MensajeKafka,
   OffsetParticion,
   ResetOffsetsRequest,
   TopicoDetalle,
@@ -44,6 +45,16 @@ export class KafkaAdminService {
 
   eliminarTopico(nombre: string): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/topicos/${encodeURIComponent(nombre)}`);
+  }
+
+  obtenerMensajes(nombre: string, limite: number, particion?: number): Observable<MensajeKafka[]> {
+    let params = new HttpParams().set('limite', limite);
+
+    if (particion !== undefined) {
+      params = params.set('particion', particion);
+    }
+
+    return this.http.get<MensajeKafka[]>(`${this.baseUrl}/topicos/${encodeURIComponent(nombre)}/mensajes`, { params });
   }
 
   listarGrupos(): Observable<GrupoResumen[]> {

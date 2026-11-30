@@ -2,6 +2,7 @@ package com.pedidos360.envios.messaging;
 
 import com.pedidos360.envios.config.RabbitTopologyProperties;
 import com.pedidos360.envios.event.EnvioAsignadoEvent;
+import com.pedidos360.envios.event.EnvioEliminadoEvent;
 import com.pedidos360.envios.event.EnvioEstadoCambiadoEvent;
 import com.pedidos360.envios.model.EstadoEnvio;
 import org.junit.jupiter.api.Test;
@@ -26,7 +27,7 @@ class EnvioEventPublisherTest {
 
     private final RabbitTopologyProperties topology = new RabbitTopologyProperties(
             "pedidos360.eventos",
-            new RabbitTopologyProperties.RoutingKeys("envio.asignado", "envio.estado_cambiado"));
+            new RabbitTopologyProperties.RoutingKeys("envio.asignado", "envio.estado_cambiado", "envio.eliminado"));
 
     private final EnvioAsignadoEvent asignado = new EnvioAsignadoEvent(
             UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), LocalDateTime.now());
@@ -46,6 +47,15 @@ class EnvioEventPublisherTest {
         new EnvioEventPublisher(rabbitTemplate, topology).alCambiarEstado(estadoCambiado);
 
         verify(rabbitTemplate).convertAndSend("pedidos360.eventos", "envio.estado_cambiado", estadoCambiado);
+    }
+
+    @Test
+    void publicaElEnvioEliminadoConSuRoutingKey() {
+        EnvioEliminadoEvent eliminado = new EnvioEliminadoEvent(UUID.randomUUID(), UUID.randomUUID(), LocalDateTime.now());
+
+        new EnvioEventPublisher(rabbitTemplate, topology).alEliminarEnvio(eliminado);
+
+        verify(rabbitTemplate).convertAndSend("pedidos360.eventos", "envio.eliminado", eliminado);
     }
 
     @Test

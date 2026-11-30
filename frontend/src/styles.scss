@@ -30,10 +30,11 @@
 
 	--text: #0f172a;
 	--muted: #475569;
-	--faint: #64748b;
+	--faint: #5a6a7e;
 
 	--border: #dbe2ec;
 	--border-strong: #b9c4d4;
+	--control-border: #7d8ca1;
 
 	--primary: #1d4ed8;
 	--primary-strong: #1e40af;
@@ -71,9 +72,10 @@
 
 		--border: #243148;
 		--border-strong: #37465f;
+		--control-border: #5f7094;
 
 		--primary: #3b6fe0;
-		--primary-strong: #5683ea;
+		--primary-strong: #3361cf;
 		--primary-text: #8fb0ff;
 		--primary-soft: #1b2a4d;
 		--on-primary: #ffffff;
@@ -233,17 +235,16 @@ main:focus {
 	min-height: 44px;
 }
 
-.brand-mark {
-	width: 22px;
-	height: 22px;
-	border-radius: 6px;
-	background: var(--primary);
+.brand-logo {
+	display: block;
+	width: auto;
+	height: 28px;
+	aspect-ratio: 88 / 32;
+	color: var(--text);
 }
 
-.brand-name {
-	font-size: 1rem;
-	font-weight: 700;
-	letter-spacing: -0.01em;
+.brand-logo .logo-accent {
+	stroke: var(--primary-text);
 }
 
 .nav-menu {
@@ -459,7 +460,8 @@ main:focus {
 .secondary-button:disabled,
 .danger-button:disabled,
 .nav-button:disabled,
-.inline-button:disabled {
+.inline-button:disabled,
+.inline-button[aria-disabled='true'] {
 	opacity: 0.5;
 	cursor: not-allowed;
 }
@@ -489,14 +491,14 @@ main:focus {
 .inline-button {
 	background: var(--bg-elevated);
 	color: var(--text);
-	border-color: var(--border-strong);
+	border-color: var(--control-border);
 }
 
 .secondary-button:hover:not(:disabled),
 .nav-button:hover,
 .link-button:hover,
 .inline-link:hover,
-.inline-button:hover:not(:disabled) {
+.inline-button:hover:not(:disabled):not([aria-disabled='true']) {
 	background: var(--surface-strong);
 }
 
@@ -683,7 +685,7 @@ input[type='checkbox'] {
 	min-height: 44px;
 	padding: 10px 12px;
 	border-radius: var(--radius-sm);
-	border: 1px solid var(--border-strong);
+	border: 1px solid var(--control-border);
 	background: var(--bg-elevated);
 	color: var(--text);
 	font-size: 1rem;
@@ -869,6 +871,47 @@ input[type='checkbox'] {
 	font-family: var(--font-mono);
 	font-size: 0.85em;
 	overflow-wrap: anywhere;
+}
+
+.mono-block {
+	display: block;
+	max-height: 240px;
+	margin: 0;
+	padding: var(--space-2) var(--space-3);
+	overflow: auto;
+	border-radius: var(--radius-sm);
+	background: var(--bg-elevated);
+	color: var(--text);
+	border: 1px solid var(--control-border);
+	font-family: var(--font-mono);
+	font-size: 0.85rem;
+	line-height: 1.5;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.password-temporal {
+	font-size: 1rem;
+	user-select: all;
+}
+
+.credenciales {
+	align-items: flex-start;
+}
+
+.copy-cell {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	flex-wrap: wrap;
+}
+
+.select-compact {
+	width: auto;
+	min-width: 150px;
+	min-height: 36px;
+	padding: 4px 10px;
+	font-size: 0.9rem;
 }
 
 .mono-title {

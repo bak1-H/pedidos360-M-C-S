@@ -105,6 +105,9 @@
                   <button type="button" class="inline-button" (click)="verTopico(topico.nombre)" [disabled]="ocupado()">
                     Ver detalle<span class="visually-hidden"> de {{ topico.nombre }}</span>
                   </button>
+                  <button type="button" class="inline-button" (click)="verMensajes(topico.nombre)" [disabled]="ocupado()">
+                    Ver mensajes<span class="visually-hidden"> de {{ topico.nombre }}</span>
+                  </button>
                   <button
                     type="button"
                     class="inline-button"
@@ -129,6 +132,105 @@
     </div>
   }
 </section>
+
+@if (mensajesTopico(); as nombreTopico) {
+  <section class="section-frame" aria-labelledby="mensajes-titulo">
+    <div class="section-head compact">
+      <div class="stack">
+        <p class="eyebrow">Mensajes recientes</p>
+        <h3 class="mono-title" id="mensajes-titulo">{{ nombreTopico }}</h3>
+        <p class="panel-note">
+          Lectura sin grupo de consumidores: no modifica los offsets de ningún grupo. Se muestran los últimos mensajes de cada partición.
+        </p>
+      </div>
+      <button type="button" class="secondary-button" (click)="cerrarMensajes()">Cerrar</button>
+    </div>
+
+    <div class="toolbar">
+      <label class="form-field">
+        <span class="field-label">Cantidad</span>
+        <select
+          id="mensajes-limite"
+          class="select select-compact"
+          [disabled]="cargandoMensajes()"
+          (change)="cambiarLimiteMensajes($any($event.target).value)"
+        >
+          @for (limite of limitesMensajes; track limite) {
+            <option [value]="limite" [selected]="limite === limiteMensajes()">{{ limite }}</option>
+          }
+        </select>
+      </label>
+
+      <button id="mensajes-recargar" type="button" class="secondary-button" (click)="recargarMensajes()" [disabled]="cargandoMensajes()">
+        {{ cargandoMensajes() ? 'Actualizando…' : 'Actualizar' }}
+      </button>
+
+      <label class="check-field">
+        <input id="mensajes-json" type="checkbox" [checked]="jsonFormateado()" (change)="alternarJson()" />
+        Formatear JSON
+      </label>
+    </div>
+
+    @if (errorMensajes()) {
+      <p class="notice notice-error" role="alert">{{ errorMensajes() }}</p>
+    }
+
+    @if (mensajes().length) {
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabla de mensajes desplazable">
+        <table class="data-table">
+          <caption class="visually-hidden">Últimos mensajes del tópico {{ nombreTopico }}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Partición</th>
+              <th scope="col">Offset</th>
+              <th scope="col">Fecha</th>
+              <th scope="col">Clave</th>
+              <th scope="col">Valor</th>
+              <th scope="col">Headers</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (mensaje of mensajes(); track mensaje.particion + ':' + mensaje.offset) {
+              <tr>
+                <td>{{ mensaje.particion }}</td>
+                <td>{{ mensaje.offset }}</td>
+                <td>{{ fechaMensaje(mensaje.timestamp) }}</td>
+                <td class="mono-cell">{{ mensaje.clave ?? '—' }}</td>
+                <td>
+                  <pre class="mono-block">{{ valorMostrado(mensaje) }}</pre>
+                  @if (mensaje.truncado) {
+                    <small class="panel-note">Valor truncado a 4 KB.</small>
+                  }
+                </td>
+                <td>
+                  @if ((mensaje.headers | keyvalue).length) {
+                    <dl class="kv-list">
+                      @for (header of mensaje.headers | keyvalue; track header.key) {
+                        <div class="kv-row">
+                          <dt class="mono">{{ header.key }}</dt>
+                          <dd class="mono">{{ header.value }}</dd>
+                        </div>
+                      }
+                    </dl>
+                  } @else {
+                    —
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else if (cargandoMensajes()) {
+      <div class="empty-state" aria-busy="true">Cargando mensajes…</div>
+    } @else if (!errorMensajes()) {
+      <div class="empty-state">
+        <strong>Este tópico no tiene mensajes.</strong>
+        <p>Cuando se publique un evento aparecerá aquí.</p>
+      </div>
+    }
+  </section>
+}
 
 <section class="page-grid">
   <article class="page-card">

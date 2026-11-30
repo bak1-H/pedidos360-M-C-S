@@ -12,7 +12,8 @@ public record UsuarioResponse(
         String nombre,
         String email,
         Rol rol,
-        LocalDateTime fechaCreacion) {
+        LocalDateTime fechaCreacion,
+        boolean creadoPorApp) {
 
     public static UsuarioResponse desde(Usuario usuario) {
         return new UsuarioResponse(
@@ -21,6 +22,7 @@ public record UsuarioResponse(
                 usuario.getNombre(),
                 usuario.getEmail(),
                 usuario.getRol(),
-                usuario.getFechaCreacion());
+                usuario.getFechaCreacion(),
+                usuario.esCreadoPorApp());
     }
 }

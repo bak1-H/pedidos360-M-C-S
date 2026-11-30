@@ -106,7 +106,7 @@ class SeguridadEndpointsTest {
         when(jwtDecoder.decode(anyString())).thenReturn(tokenConRoles(List.of("ADMIN")));
         when(usuariosClient.listar(any())).thenReturn(List.of(
                 new UsuarioDto(UUID.randomUUID(), "oid-123", "Ana Soto",
-                        "ana@pedidos360.cl", "ADMIN", null)));
+                        "ana@pedidos360.cl", "ADMIN", null, false)));
 
         mockMvc.perform(get("/bff/usuarios").header(HttpHeaders.AUTHORIZATION, AUTORIZACION))
                 .andExpect(status().isOk())
@@ -120,7 +120,7 @@ class SeguridadEndpointsTest {
         when(usuariosClient.buscarPorOid(any())).thenReturn(Optional.empty());
         when(usuariosClient.crear(any(), any())).thenReturn(
                 new UsuarioDto(UUID.randomUUID(), "oid-123", "Ana Soto",
-                        "ana@pedidos360.cl", "CLIENTE", null));
+                        "ana@pedidos360.cl", "CLIENTE", null, false));
 
         mockMvc.perform(get("/bff/me").header(HttpHeaders.AUTHORIZATION, AUTORIZACION))
                 .andExpect(status().isOk())

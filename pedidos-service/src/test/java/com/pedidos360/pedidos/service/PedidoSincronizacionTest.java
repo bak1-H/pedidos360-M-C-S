@@ -1,5 +1,6 @@
 package com.pedidos360.pedidos.service;
 
+import com.pedidos360.pedidos.event.PedidoEstadoCambiadoEvent;
 import com.pedidos360.pedidos.model.EstadoPedido;
 import com.pedidos360.pedidos.model.Pedido;
 import com.pedidos360.pedidos.repository.PedidoRepository;
@@ -60,7 +61,7 @@ class PedidoSincronizacionTest {
     void envioAsignadoDespachaUnPedidoCreado() {
         Pedido pedido = pedidoEn(EstadoPedido.CREADO);
 
-        service().sincronizarConEnvioAsignado(UUID.randomUUID());
+        service().sincronizarConEnvioAsignado(UUID.randomUUID(), null);
 
         assertThat(pedido.getEstado()).isEqualTo(EstadoPedido.DESPACHADO);
         verify(pedidoRepository).save(pedido);
@@ -81,7 +82,7 @@ class PedidoSincronizacionTest {
     void esIdempotenteSiElPedidoYaEstaEnElEstadoDestino() {
         Pedido pedido = pedidoEn(EstadoPedido.DESPACHADO);
 
-        service().sincronizarConEnvioAsignado(UUID.randomUUID());
+        service().sincronizarConEnvioAsignado(UUID.randomUUID(), null);
         service().sincronizarConEstadoDeEnvio(UUID.randomUUID(), "EN_TRANSITO");
 
         assertThat(pedido.getEstado()).isEqualTo(EstadoPedido.DESPACHADO);
@@ -107,11 +108,11 @@ class PedidoSincronizacionTest {
     @Test
     void envioAsignadoNoMueveUnPedidoEntregadoOCancelado() {
         Pedido entregado = pedidoEn(EstadoPedido.ENTREGADO);
-        service().sincronizarConEnvioAsignado(UUID.randomUUID());
+        service().sincronizarConEnvioAsignado(UUID.randomUUID(), null);
         assertThat(entregado.getEstado()).isEqualTo(EstadoPedido.ENTREGADO);
 
         Pedido cancelado = pedidoEn(EstadoPedido.CANCELADO);
-        service().sincronizarConEnvioAsignado(UUID.randomUUID());
+        service().sincronizarConEnvioAsignado(UUID.randomUUID(), null);
         assertThat(cancelado.getEstado()).isEqualTo(EstadoPedido.CANCELADO);
 
         verify(pedidoRepository, never()).save(any());
@@ -127,10 +128,88 @@ class PedidoSincronizacionTest {
     }
 
     @Test
+    void envioEliminadoDevuelveUnPedidoDespachadoACreadoYPublicaElCambio() {
+        Pedido pedido = pedidoEn(EstadoPedido.DESPACHADO);
+        UUID envioId = UUID.randomUUID();
+        pedido.setEnvioActualId(envioId);
+
+        service().sincronizarConEnvioEliminado(UUID.randomUUID(), envioId);
+
+        assertThat(pedido.getEstado()).isEqualTo(EstadoPedido.CREADO);
+        assertThat(pedido.getEnvioActualId()).isNull();
+        verify(pedidoRepository).save(pedido);
+        verify(eventPublisher).publishEvent(any(PedidoEstadoCambiadoEvent.class));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"CREADO", "ENTREGADO", "CANCELADO"})
+    void envioEliminadoNoTocaPedidosQueNoEstanDespachados(EstadoPedido actual) {
+        Pedido pedido = pedidoEn(actual);
+
+        service().sincronizarConEnvioEliminado(UUID.randomUUID(), UUID.randomUUID());
+
+        assertThat(pedido.getEstado()).isEqualTo(actual);
+        verify(pedidoRepository, never()).save(any());
+    }
+
+    @Test
+    void envioEliminadoIgnoraUnPedidoDesconocido() {
+        when(pedidoRepository.findByIdForUpdate(any())).thenReturn(Optional.empty());
+
+        service().sincronizarConEnvioEliminado(UUID.randomUUID(), UUID.randomUUID());
+
+        verify(pedidoRepository, never()).save(any());
+    }
+
+    @Test
+    void envioEliminadoDeUnEnvioAnteriorNoRevierteElPedidoQueYaTieneOtro() {
+        Pedido pedido = pedidoEn(EstadoPedido.DESPACHADO);
+        UUID envioNuevo = UUID.randomUUID();
+        pedido.setEnvioActualId(envioNuevo);
+
+        service().sincronizarConEnvioEliminado(UUID.randomUUID(), UUID.randomUUID());
+
+        assertThat(pedido.getEstado()).isEqualTo(EstadoPedido.DESPACHADO);
+        assertThat(pedido.getEnvioActualId()).isEqualTo(envioNuevo);
+        verify(pedidoRepository, never()).save(any());
+        verify(eventPublisher, never()).publishEvent(any(PedidoEstadoCambiadoEvent.class));
+    }
+
+    @Test
+    void envioEliminadoRevierteUnPedidoSinEnvioRegistradoPorSerAnteriorALaMigracion() {
+        Pedido pedido = pedidoEn(EstadoPedido.DESPACHADO);
+
+        service().sincronizarConEnvioEliminado(UUID.randomUUID(), UUID.randomUUID());
+
+        assertThat(pedido.getEstado()).isEqualTo(EstadoPedido.CREADO);
+    }
+
+    @Test
+    void envioAsignadoRegistraElEnvioActualDelPedido() {
+        Pedido pedido = pedidoEn(EstadoPedido.CREADO);
+        UUID envioId = UUID.randomUUID();
+
+        service().sincronizarConEnvioAsignado(UUID.randomUUID(), envioId);
+
+        assertThat(pedido.getEnvioActualId()).isEqualTo(envioId);
+        assertThat(pedido.getEstado()).isEqualTo(EstadoPedido.DESPACHADO);
+    }
+
+    @Test
+    void unNuevoEnvioAsignadoSobreUnPedidoYaDespachadoActualizaElEnvioActual() {
+        Pedido pedido = pedidoEn(EstadoPedido.DESPACHADO);
+        UUID envioNuevo = UUID.randomUUID();
+
+        service().sincronizarConEnvioAsignado(UUID.randomUUID(), envioNuevo);
+
+        assertThat(pedido.getEnvioActualId()).isEqualTo(envioNuevo);
+    }
+
+    @Test
     void ignoraUnPedidoDesconocidoSinLanzarExcepcion() {
         when(pedidoRepository.findByIdForUpdate(any())).thenReturn(Optional.empty());
 
-        service().sincronizarConEnvioAsignado(UUID.randomUUID());
+        service().sincronizarConEnvioAsignado(UUID.randomUUID(), null);
         service().sincronizarConEstadoDeEnvio(UUID.randomUUID(), "ENTREGADO");
 
         verify(pedidoRepository, never()).save(any());

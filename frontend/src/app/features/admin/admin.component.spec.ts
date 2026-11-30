@@ -11,8 +11,8 @@ const authAdmin = {
 };
 
 const usuarios: UsuarioDto[] = [
-  { id: 'r1', azureAdObjectId: 'a', nombre: 'Rita Repartidora', email: 'r@x.com', rol: 'REPARTIDOR', fechaCreacion: '' },
-  { id: 'c1', azureAdObjectId: 'b', nombre: 'Carlos Cliente', email: 'c@x.com', rol: 'CLIENTE', fechaCreacion: '' },
+  { id: 'r1', azureAdObjectId: 'a', nombre: 'Rita Repartidora', email: 'r@x.com', rol: 'REPARTIDOR', fechaCreacion: '', creadoPorApp: false },
+  { id: 'c1', azureAdObjectId: 'b', nombre: 'Carlos Cliente', email: 'c@x.com', rol: 'CLIENTE', fechaCreacion: '', creadoPorApp: false },
 ];
 
 const pedido = (id: string, estado = 'CREADO'): PedidoResponseDto => ({
@@ -318,17 +318,6 @@ describe('AdminComponent', () => {
       await pulsar(fixture, botones(raiz, 'Confirmar eliminación')[0]);
 
       expect(eliminarEnvio).toHaveBeenCalledWith('e-p2');
-    });
-
-    it('deletes a usuario after confirmation', async () => {
-      const eliminarUsuario = vi.fn(() => of(undefined));
-      const fixture = crear({ ...bffBase(), eliminarUsuario });
-      let raiz = await estabilizar(fixture);
-
-      raiz = await pulsar(fixture, botones(raiz, 'Eliminar a Rita')[0]);
-      await pulsar(fixture, botones(raiz, 'Confirmar eliminación')[0]);
-
-      expect(eliminarUsuario).toHaveBeenCalledWith('r1');
     });
 
     it('cancels a pending deletion without calling the service', async () => {

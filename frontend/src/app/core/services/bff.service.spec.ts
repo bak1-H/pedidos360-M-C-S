@@ -51,6 +51,27 @@ describe('BffService', () => {
     req.flush(null);
   });
 
+  it('creates a usuario with POST and returns the temporary password', () => {
+    const request = { nombre: 'Ana Soto', alias: 'ana', rol: 'REPARTIDOR' as const };
+    let recibida = '';
+    servicio.crearUsuario(request).subscribe((creado) => (recibida = creado.passwordTemporal));
+
+    const req = http.expectOne(`${base}/usuarios`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual(request);
+    req.flush({ passwordTemporal: 'Temporal-123' });
+    expect(recibida).toBe('Temporal-123');
+  });
+
+  it('changes the rol of a usuario with PATCH', () => {
+    servicio.cambiarRolUsuario('u1', 'ADMIN').subscribe();
+
+    const req = http.expectOne(`${base}/usuarios/u1/rol`);
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({ rol: 'ADMIN' });
+    req.flush({});
+  });
+
   it('deletes a usuario', () => {
     servicio.eliminarUsuario('u1').subscribe();
 

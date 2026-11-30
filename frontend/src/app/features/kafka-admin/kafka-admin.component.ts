@@ -8,10 +8,13 @@ import {
   DESTINOS_OFFSETS,
   GrupoDetalle,
   GrupoResumen,
+  LIMITES_MENSAJES,
+  MensajeKafka,
   PATRON_NOMBRE_KAFKA,
   TopicoDetalle,
   TopicoResumen,
 } from './kafka-admin.models';
+import { formatearValor } from './kafka-admin.mensajes';
 import { KafkaAdminService } from './kafka-admin.service';
 
 const MENSAJE_NOMBRE = 'Solo admite letras, números, punto, guion y guion bajo (máximo 249).';
@@ -41,6 +44,14 @@ export class KafkaAdminComponent {
   protected readonly topicoActivo = signal<TopicoDetalle | null>(null);
   protected readonly grupoActivo = signal<GrupoDetalle | null>(null);
   protected readonly topicoPorEliminar = signal('');
+
+  protected readonly limitesMensajes = LIMITES_MENSAJES;
+  protected readonly mensajesTopico = signal('');
+  protected readonly mensajes = signal<MensajeKafka[]>([]);
+  protected readonly limiteMensajes = signal<number>(20);
+  protected readonly cargandoMensajes = signal(false);
+  protected readonly errorMensajes = signal('');
+  protected readonly jsonFormateado = signal(false);
 
   protected readonly crearTopicoForm = this.fb.nonNullable.group({
     nombre: ['', [Validators.required, Validators.pattern(PATRON_NOMBRE_KAFKA)]],
@@ -106,6 +117,43 @@ export class KafkaAdminComponent {
       () => `Tópico ${valores.nombre} creado.`,
       true,
     );
+  }
+
+  protected verMensajes(nombre: string): Promise<void> {
+    this.mensajesTopico.set(nombre);
+    this.mensajes.set([]);
+
+    return this.cargarMensajes();
+  }
+
+  protected recargarMensajes(): Promise<void> {
+    return this.cargarMensajes();
+  }
+
+  protected cambiarLimiteMensajes(valor: string): Promise<void> {
+    this.limiteMensajes.set(Number(valor));
+
+    return this.cargarMensajes();
+  }
+
+  protected alternarJson(): void {
+    this.jsonFormateado.update((activo) => !activo);
+  }
+
+  protected cerrarMensajes(): void {
+    this.mensajesTopico.set('');
+    this.mensajes.set([]);
+    this.errorMensajes.set('');
+  }
+
+  protected valorMostrado(mensaje: MensajeKafka): string {
+    return formatearValor(mensaje.valor, this.jsonFormateado());
+  }
+
+  protected fechaMensaje(valor: string): string {
+    const fecha = new Date(valor);
+
+    return Number.isNaN(fecha.getTime()) ? valor : fecha.toLocaleString('es-CL', { hour12: false });
   }
 
   protected pedirEliminar(nombre: string): void {
@@ -197,6 +245,31 @@ export class KafkaAdminComponent {
       const mensaje = this.exito();
       await this.verGrupo(id);
       this.exito.set(mensaje);
+    }
+  }
+
+  private async cargarMensajes(): Promise<void> {
+    const nombre = this.mensajesTopico();
+
+    if (!nombre) {
+      return;
+    }
+
+    this.cargandoMensajes.set(true);
+    this.errorMensajes.set('');
+
+    try {
+      const recibidos = await firstValueFrom(this.servicio.obtenerMensajes(nombre, this.limiteMensajes()));
+
+      if (this.mensajesTopico() === nombre) {
+        this.mensajes.set(recibidos);
+      }
+    } catch (fallo) {
+      if (this.mensajesTopico() === nombre) {
+        this.errorMensajes.set(this.mensajeDeError(fallo));
+      }
+    } finally {
+      this.cargandoMensajes.set(false);
     }
   }
 

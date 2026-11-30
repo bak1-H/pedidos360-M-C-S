@@ -1,8 +1,11 @@
 package com.pedidos360.usuarios.controller;
 
 import com.pedidos360.usuarios.dto.ActualizarRolRequest;
+import com.pedidos360.usuarios.dto.CrearUsuarioEntraRequest;
 import com.pedidos360.usuarios.dto.CrearUsuarioRequest;
+import com.pedidos360.usuarios.dto.UsuarioCreadoResponse;
 import com.pedidos360.usuarios.dto.UsuarioResponse;
+import com.pedidos360.usuarios.service.UsuarioEntraService;
 import com.pedidos360.usuarios.service.UsuarioService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +29,7 @@ import java.util.UUID;
 public class UsuarioInternalController {
 
     private final UsuarioService usuarioService;
+    private final UsuarioEntraService usuarioEntraService;
 
     @GetMapping
     public List<UsuarioResponse> listar() {
@@ -45,6 +49,20 @@ public class UsuarioInternalController {
                 .body(creado);
     }
 
+    @PostMapping("/entra")
+    public ResponseEntity<UsuarioCreadoResponse> crearEnEntra(@Valid @RequestBody CrearUsuarioEntraRequest request) {
+        UsuarioCreadoResponse creado = usuarioEntraService.crear(request);
+        return ResponseEntity
+                .created(URI.create("/internal/usuarios/" + creado.azureAdObjectId()))
+                .body(creado);
+    }
+
+    @PatchMapping("/{id}/rol-entra")
+    public UsuarioResponse actualizarRolEnEntra(@PathVariable UUID id,
+                                                @Valid @RequestBody ActualizarRolRequest request) {
+        return usuarioEntraService.cambiarRol(id, request.rol());
+    }
+
     @PatchMapping("/{id}/rol")
     public UsuarioResponse actualizarRol(@PathVariable UUID id,
                                          @Valid @RequestBody ActualizarRolRequest request) {
@@ -53,7 +71,7 @@ public class UsuarioInternalController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@PathVariable UUID id) {
-        usuarioService.eliminar(id);
+        usuarioEntraService.eliminar(id);
         return ResponseEntity.noContent().build();
     }
 }

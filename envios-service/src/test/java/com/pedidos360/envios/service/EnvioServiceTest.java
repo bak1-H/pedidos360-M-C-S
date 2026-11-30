@@ -4,6 +4,7 @@ import com.pedidos360.envios.dto.CambioEstadoEnvioDTO;
 import com.pedidos360.envios.dto.EnvioRequestDTO;
 import com.pedidos360.envios.dto.EnvioResponseDTO;
 import com.pedidos360.envios.event.EnvioAsignadoEvent;
+import com.pedidos360.envios.event.EnvioEliminadoEvent;
 import com.pedidos360.envios.event.EnvioEstadoCambiadoEvent;
 import com.pedidos360.envios.exception.EnvioDuplicadoException;
 import com.pedidos360.envios.exception.TransicionInvalidaException;
@@ -31,6 +32,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -200,7 +202,8 @@ class EnvioServiceTest {
         service.eliminar(envio.getId());
 
         verify(envioRepository).delete(envio);
-        verifyNoInteractions(eventPublisher);
+        verify(eventPublisher).publishEvent(argThat((EnvioEliminadoEvent evento) ->
+                evento.envioId().equals(envio.getId()) && evento.pedidoId().equals(envio.getPedidoId())));
     }
 
     @ParameterizedTest
@@ -215,6 +218,7 @@ class EnvioServiceTest {
                 .hasMessageContaining(estado.name());
 
         verify(envioRepository, never()).delete(any(Envio.class));
+        verifyNoInteractions(eventPublisher);
     }
 
     @Test

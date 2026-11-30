@@ -1,0 +1,214 @@
+<section class="section-frame">
+  <div class="section-head">
+    <div class="stack">
+      <p class="eyebrow">Administración</p>
+      <h2 class="page-title">Usuarios</h2>
+      <p class="page-copy">
+        Crea cuentas en Microsoft Entra ID con su rol, cambia roles y elimina las cuentas que se crearon desde esta aplicación.
+      </p>
+    </div>
+
+    <div class="toolbar">
+      <button type="button" class="secondary-button" (click)="cargarDatos()" [disabled]="loading()">
+        {{ loading() ? 'Actualizando…' : 'Actualizar' }}
+      </button>
+    </div>
+  </div>
+
+  @if (credenciales(); as creado) {
+    <div class="notice notice-success credenciales" role="alert" aria-labelledby="credenciales-titulo">
+      <div class="stack">
+        <strong id="credenciales-titulo">Usuario {{ creado.email }} creado.</strong>
+        <p>Contraseña temporal. Compártela de forma segura: no se volverá a mostrar y se pedirá cambiarla en el primer inicio de sesión.</p>
+        <code class="mono-block password-temporal">{{ creado.passwordTemporal }}</code>
+      </div>
+      <div class="toolbar">
+        <button type="button" class="primary-button" (click)="copiar(creado.passwordTemporal, 'Contraseña')">
+          Copiar contraseña
+        </button>
+        <button type="button" class="secondary-button" (click)="descartarCredenciales()">Cerrar aviso</button>
+      </div>
+    </div>
+  }
+
+  @if (feedback()) {
+    <p class="notice notice-success" role="status">{{ feedback() }}</p>
+  }
+
+  @if (error()) {
+    <p class="notice notice-error" role="alert">{{ error() }}</p>
+  }
+
+  @if (errorCarga()) {
+    <p class="notice notice-error" role="alert">{{ errorCarga() }}</p>
+  }
+
+  <p class="panel-note" role="status">{{ copiado() }}</p>
+</section>
+
+<section class="page-grid">
+  <article class="page-card">
+    <div class="section-head compact">
+      <div class="stack">
+        <p class="eyebrow">Nuevo usuario</p>
+        <h3>Crear una cuenta</h3>
+      </div>
+    </div>
+
+    <form class="form-grid" [formGroup]="usuarioForm" (ngSubmit)="crearUsuario()">
+      <label class="form-field form-span-2">
+        <span class="field-label">Nombre completo</span>
+        <input class="input" type="text" formControlName="nombre" autocomplete="off" />
+        @if (invalido(usuarioForm.controls.nombre)) {
+          <small class="field-error">El nombre es obligatorio (máximo 150 caracteres).</small>
+        }
+      </label>
+
+      <label class="form-field form-span-2">
+        <span class="field-label">Alias</span>
+        <input
+          class="input mono"
+          type="text"
+          formControlName="alias"
+          autocomplete="off"
+          autocapitalize="none"
+          spellcheck="false"
+          aria-describedby="alias-previsto"
+        />
+        <small id="alias-previsto" class="panel-note">
+          Inicio de sesión: <span class="mono">{{ correoPrevisto() }}</span>
+        </small>
+        @if (invalido(usuarioForm.controls.alias)) {
+          <small class="field-error">
+            Usa letras, números, punto, guion o guion bajo; debe empezar con letra o número (máximo 64).
+          </small>
+        }
+      </label>
+
+      <label class="form-field form-span-2">
+        <span class="field-label">Rol</span>
+        <select class="select" formControlName="rol">
+          @for (opcion of roles; track opcion.valor) {
+            <option [value]="opcion.valor">{{ opcion.etiqueta }}</option>
+          }
+        </select>
+      </label>
+
+      <div class="toolbar form-span-2">
+        <button type="submit" class="primary-button" [disabled]="saving()">
+          {{ saving() ? 'Procesando…' : 'Crear usuario' }}
+        </button>
+      </div>
+    </form>
+  </article>
+</section>
+
+<section class="section-frame" aria-labelledby="usuarios-titulo">
+  <div class="section-head compact">
+    <div class="stack">
+      <p class="eyebrow">Equipo</p>
+      <h3 id="usuarios-titulo">Usuarios registrados</h3>
+    </div>
+    <span class="badge">{{ usuarios().length }}</span>
+  </div>
+
+  @if (usuarios().length) {
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Tabla de usuarios desplazable">
+      <table class="data-table">
+        <caption class="visually-hidden">Usuarios registrados</caption>
+        <thead>
+          <tr>
+            <th scope="col">Nombre</th>
+            <th scope="col">Correo</th>
+            <th scope="col">Rol</th>
+            <th scope="col">Azure object id</th>
+            <th scope="col">Origen</th>
+            <th scope="col">Creado</th>
+            <th scope="col"><span class="visually-hidden">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (usuario of usuarios(); track usuario.id) {
+            <tr>
+              <td>{{ usuario.nombre }}</td>
+              <td class="mono-cell">{{ usuario.email }}</td>
+              <td>
+                <select
+                  class="select select-compact"
+                  [attr.aria-label]="'Rol de ' + usuario.nombre"
+                  [attr.aria-disabled]="usuario.creadoPorApp ? null : 'true'"
+                  [attr.aria-describedby]="usuario.creadoPorApp ? null : 'sin-rol-' + usuario.id"
+                  [title]="usuario.creadoPorApp ? '' : motivoSinCambiarRol"
+                  [disabled]="saving()"
+                  (change)="cambiarRol(usuario, $any($event.target))"
+                >
+                  @for (opcion of roles; track opcion.valor) {
+                    <option [value]="opcion.valor" [selected]="opcion.valor === usuario.rol">{{ opcion.etiqueta }}</option>
+                  }
+                </select>
+                @if (!usuario.creadoPorApp) {
+                  <span class="visually-hidden" [id]="'sin-rol-' + usuario.id">{{ motivoSinCambiarRol }}</span>
+                }
+              </td>
+              <td>
+                <div class="copy-cell">
+                  <span class="mono-cell">{{ usuario.azureAdObjectId }}</span>
+                  <button
+                    type="button"
+                    class="inline-button"
+                    (click)="copiar(usuario.azureAdObjectId, 'Azure object id')"
+                  >
+                    Copiar<span class="visually-hidden"> el object id de {{ usuario.nombre }}</span>
+                  </button>
+                </div>
+              </td>
+              <td>
+                @if (usuario.creadoPorApp) {
+                  <span class="badge badge-info">Pedidos360</span>
+                } @else {
+                  <span class="badge">Entra</span>
+                }
+              </td>
+              <td>{{ fecha(usuario.fechaCreacion) }}</td>
+              <td>
+                @if (confirmando() === usuario.id) {
+                  <div class="toolbar" role="group" [attr.aria-label]="'Confirmar eliminación de ' + usuario.nombre">
+                    <span class="panel-note">¿Eliminar a {{ usuario.nombre }}?</span>
+                    <button type="button" class="danger-button inline-button" (click)="confirmarEliminar(usuario)" [disabled]="saving()">
+                      Confirmar
+                    </button>
+                    <button type="button" class="secondary-button inline-button" (click)="cancelarEliminar()" [disabled]="saving()">
+                      Cancelar
+                    </button>
+                  </div>
+                } @else if (puedeEliminar(usuario)) {
+                  <button type="button" class="inline-button" (click)="pedirEliminar(usuario)" [disabled]="saving()">
+                    Eliminar<span class="visually-hidden"> a {{ usuario.nombre }}</span>
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    class="inline-button"
+                    aria-disabled="true"
+                    [attr.aria-describedby]="'sin-eliminar-' + usuario.id"
+                    [title]="motivoSinEliminar"
+                  >
+                    Eliminar<span class="visually-hidden"> a {{ usuario.nombre }}</span>
+                  </button>
+                  <span class="visually-hidden" [id]="'sin-eliminar-' + usuario.id">{{ motivoSinEliminar }}</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else if (loading()) {
+    <div class="empty-state" aria-busy="true">Cargando usuarios…</div>
+  } @else {
+    <div class="empty-state">
+      <strong>Aún no hay usuarios registrados.</strong>
+      <p>Los perfiles se crean automáticamente la primera vez que cada persona inicia sesión, o puedes crearlos aquí.</p>
+    </div>
+  }
+</section>

@@ -32,6 +32,12 @@ public class DeadLetterConsumer {
         registrarYConfirmar(message, channel, deliveryTag);
     }
 
+    @RabbitListener(queues = "${rabbitmq.envio-eliminado.dead-letter-queue}")
+    public void envioEliminadoMuerto(Message message, Channel channel,
+                                     @Header(AmqpHeaders.DELIVERY_TAG) long deliveryTag) throws IOException {
+        registrarYConfirmar(message, channel, deliveryTag);
+    }
+
     private void registrarYConfirmar(Message message, Channel channel, long deliveryTag) throws IOException {
         MessageProperties propiedades = message.getMessageProperties();
         log.error("Mensaje muerto en {} (messageId {}, routing key original {}, x-death {})",

@@ -69,7 +69,7 @@
           }
         </select>
         @if (!repartidores().length) {
-          <small class="panel-note">Todavía no hay usuarios con rol repartidor.</small>
+          <small class="panel-note">Todavía no hay usuarios con rol repartidor. Puedes crearlos en el módulo Usuarios.</small>
         }
       </label>
 
@@ -101,62 +101,6 @@
       <p class="notice notice-error" role="alert">{{ errorCarga() }}</p>
     }
   </article>
-
-  <article class="page-card-soft">
-    <div class="section-head compact">
-      <div class="stack">
-        <p class="eyebrow">Equipo</p>
-        <h3>Usuarios registrados</h3>
-      </div>
-      <span class="badge">{{ usuarios().length }}</span>
-    </div>
-
-    @if (eliminacion(); as pendiente) {
-      @if (pendiente.tipo === 'usuario') {
-        <div class="notice notice-error" role="alert">
-          <p>¿Eliminar {{ pendiente.descripcion }}? Esta acción no se puede deshacer.</p>
-          <div class="toolbar">
-            <button type="button" class="danger-button" (click)="confirmarEliminacion()" [disabled]="saving()">Confirmar eliminación</button>
-            <button type="button" class="secondary-button" (click)="cancelarEliminacion()" [disabled]="saving()">Cancelar</button>
-          </div>
-        </div>
-      }
-    }
-
-    @if (usuarios().length) {
-      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabla de datos desplazable">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Nombre</th>
-              <th>Correo</th>
-              <th>Rol</th>
-              <th><span class="visually-hidden">Acciones</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (usuario of usuarios(); track usuario.id) {
-              <tr>
-                <td>{{ usuario.nombre }}</td>
-                <td>{{ usuario.email }}</td>
-                <td><span class="badge">{{ usuario.rol }}</span></td>
-                <td>
-                  <button type="button" class="inline-button" (click)="pedirEliminarUsuario(usuario)" [disabled]="saving()">
-                    Eliminar<span class="visually-hidden"> a {{ usuario.nombre }}</span>
-                  </button>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    } @else {
-      <div class="empty-state compact">
-        <strong>Aún no hay usuarios registrados.</strong>
-        <p>Los perfiles se crean automáticamente la primera vez que cada persona inicia sesión.</p>
-      </div>
-    }
-  </article>
 </section>
 
 <section class="section-frame">
@@ -175,17 +119,15 @@
     </label>
   </div>
 
-    @if (eliminacion(); as pendiente) {
-      @if (pendiente.tipo !== 'usuario') {
-        <div class="notice notice-error" role="alert">
-          <p>¿Eliminar {{ pendiente.descripcion }}? Esta acción no se puede deshacer.</p>
-          <div class="toolbar">
-            <button type="button" class="danger-button" (click)="confirmarEliminacion()" [disabled]="saving()">Confirmar eliminación</button>
-            <button type="button" class="secondary-button" (click)="cancelarEliminacion()" [disabled]="saving()">Cancelar</button>
-          </div>
-        </div>
-      }
-    }
+  @if (eliminacion(); as pendiente) {
+    <div class="notice notice-error" role="alert">
+      <p>¿Eliminar {{ pendiente.descripcion }}? Esta acción no se puede deshacer.</p>
+      <div class="toolbar">
+        <button type="button" class="danger-button" (click)="confirmarEliminacion()" [disabled]="saving()">Confirmar eliminación</button>
+        <button type="button" class="secondary-button" (click)="cancelarEliminacion()" [disabled]="saving()">Cancelar</button>
+      </div>
+    </div>
+  }
 
   @if (pedidoEnEdicion()) {
     <form class="form-grid page-card-soft" [formGroup]="edicionForm" (ngSubmit)="guardarEdicion()">

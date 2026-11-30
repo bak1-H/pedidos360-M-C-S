@@ -38,6 +38,9 @@ public class Pedido {
     @Column(name = "direccion_destino", nullable = false)
     private String direccionDestino;
 
+    @Column(name = "envio_actual_id")
+    private UUID envioActualId;
+
     @Column(name = "fecha_creacion", nullable = false)
     private LocalDateTime fechaCreacion = LocalDateTime.now();
 
@@ -63,6 +66,14 @@ public class Pedido {
 
     public void setId(UUID id) {
         this.id = id;
+    }
+
+    public UUID getEnvioActualId() {
+        return envioActualId;
+    }
+
+    public void setEnvioActualId(UUID envioActualId) {
+        this.envioActualId = envioActualId;
     }
 
     public UUID getClienteId() {

@@ -19,6 +19,19 @@ export interface UsuarioDto {
   email: string;
   rol: string;
   fechaCreacion: string;
+  creadoPorApp: boolean;
+}
+
+export type RolUsuario = 'ADMIN' | 'REPARTIDOR' | 'CLIENTE';
+
+export interface CrearUsuarioRequest {
+  nombre: string;
+  alias: string;
+  rol: RolUsuario;
+}
+
+export interface UsuarioCreadoDto extends UsuarioDto {
+  passwordTemporal: string;
 }
 
 export interface DetallePedidoDto {
@@ -138,6 +151,14 @@ export class BffService {
 
   eliminarEnvio(id: string): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/envios/${id}`);
+  }
+
+  crearUsuario(request: CrearUsuarioRequest): Observable<UsuarioCreadoDto> {
+    return this.http.post<UsuarioCreadoDto>(`${this.baseUrl}/usuarios`, request);
+  }
+
+  cambiarRolUsuario(id: string, rol: RolUsuario): Observable<UsuarioDto> {
+    return this.http.patch<UsuarioDto>(`${this.baseUrl}/usuarios/${id}/rol`, { rol });
   }
 
   eliminarUsuario(id: string): Observable<void> {

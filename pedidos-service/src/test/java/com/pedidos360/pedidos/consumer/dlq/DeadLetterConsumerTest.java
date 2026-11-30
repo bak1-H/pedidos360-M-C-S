@@ -28,15 +28,16 @@ class DeadLetterConsumerTest {
     private final DeadLetterConsumer consumer = new DeadLetterConsumer();
 
     @Test
-    void confirmaLosMensajesMuertosDeAmbasDlqTrasRegistrarlos() throws IOException {
+    void confirmaLosMensajesMuertosDeTodasLasDlqTrasRegistrarlos() throws IOException {
         MessageProperties propiedades = new MessageProperties();
         propiedades.getHeaders().put("x-death", List.of(Map.of("reason", "rejected", "count", 1L, "queue", "q")));
         Message muerto = new Message("{}".getBytes(StandardCharsets.UTF_8), propiedades);
 
         consumer.envioAsignadoMuerto(muerto, channel, TAG);
         consumer.envioEstadoCambiadoMuerto(muerto, channel, TAG);
+        consumer.envioEliminadoMuerto(muerto, channel, TAG);
 
-        verify(channel, times(2)).basicAck(TAG, false);
+        verify(channel, times(3)).basicAck(TAG, false);
         verifyNoMoreInteractions(channel);
     }
 

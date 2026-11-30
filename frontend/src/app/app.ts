@@ -1,7 +1,7 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth/auth.service';
-import { appSettings, NavigationItem } from './core/config/app-settings';
+import { NavigationItem } from './core/config/app-settings';
 
 @Component({
   standalone: true,
@@ -11,7 +11,6 @@ import { appSettings, NavigationItem } from './core/config/app-settings';
   templateUrl: './app.html',
 })
 export class App {
-  protected readonly appName = appSettings.appName;
   protected readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -32,6 +31,7 @@ export class App {
     { label: 'Pedidos', path: '/pedidos', roles: ['CLIENTE', 'ADMIN'] },
     { label: 'Envíos', path: '/envios', roles: ['REPARTIDOR'] },
     { label: 'Administración', path: '/admin', roles: ['ADMIN'] },
+    { label: 'Usuarios', path: '/usuarios', roles: ['ADMIN'] },
     { label: 'Notificaciones', path: '/notificaciones', roles: ['ADMIN'] },
     { label: 'RabbitMQ', path: '/rabbit', roles: ['ADMIN'] },
     { label: 'Kafka', path: '/kafka', roles: ['ADMIN'] },

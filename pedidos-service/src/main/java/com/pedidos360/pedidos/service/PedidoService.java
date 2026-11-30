@@ -103,13 +103,34 @@ public class PedidoService {
     }
 
     @Transactional
-    public void sincronizarConEnvioAsignado(UUID pedidoId) {
-        avanzar(pedidoId, EstadoPedido.DESPACHADO);
+    public void sincronizarConEnvioAsignado(UUID pedidoId, UUID envioId) {
+        avanzar(pedidoId, EstadoPedido.DESPACHADO, envioId);
     }
 
     @Transactional
     public void sincronizarConEstadoDeEnvio(UUID pedidoId, String estadoEnvio) {
-        estadoPedidoPara(estadoEnvio).ifPresent(destino -> avanzar(pedidoId, destino));
+        estadoPedidoPara(estadoEnvio).ifPresent(destino -> avanzar(pedidoId, destino, null));
+    }
+
+    @Transactional
+    public void sincronizarConEnvioEliminado(UUID pedidoId, UUID envioId) {
+        Optional<Pedido> encontrado = pedidoRepository.findByIdForUpdate(pedidoId);
+        if (encontrado.isEmpty()) {
+            log.warn("Se ignora el evento de envio eliminado: no existe el pedido {}", pedidoId);
+            return;
+        }
+        Pedido pedido = encontrado.get();
+        UUID actual = pedido.getEnvioActualId();
+        if (actual != null && !actual.equals(envioId)) {
+            log.warn("Se ignora el evento de envio eliminado {}: el pedido {} ya tiene otro envio asociado", envioId, pedidoId);
+            return;
+        }
+        pedido.setEnvioActualId(null);
+        if (pedido.getEstado() == EstadoPedido.DESPACHADO) {
+            pedido.setEstado(EstadoPedido.CREADO);
+            pedidoRepository.save(pedido);
+            eventPublisher.publishEvent(new PedidoEstadoCambiadoEvent(PedidoResponseDTO.from(pedido)));
+        }
     }
 
     public static Optional<EstadoPedido> estadoPedidoPara(String estadoEnvio) {
@@ -120,13 +141,17 @@ public class PedidoService {
         };
     }
 
-    private void avanzar(UUID pedidoId, EstadoPedido destino) {
+    private void avanzar(UUID pedidoId, EstadoPedido destino, UUID envioId) {
         Optional<Pedido> encontrado = pedidoRepository.findByIdForUpdate(pedidoId);
         if (encontrado.isEmpty()) {
             log.warn("Se ignora el evento de envio: no existe el pedido {}", pedidoId);
             return;
         }
         Pedido pedido = encontrado.get();
+        boolean cambioEnvio = envioId != null && !envioId.equals(pedido.getEnvioActualId());
+        if (cambioEnvio) {
+            pedido.setEnvioActualId(envioId);
+        }
         if (pedido.getEstado().puedeAvanzarA(destino)) {
             pedido.setEstado(destino);
             pedidoRepository.save(pedido);

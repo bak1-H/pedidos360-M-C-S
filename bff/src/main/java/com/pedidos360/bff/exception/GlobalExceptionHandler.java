@@ -73,6 +73,14 @@ public class GlobalExceptionHandler {
                 .body(ErrorResponse.de(ex.getStatus(), "KAFKA_ADMIN_RECHAZO", ex.getMessage(), request.getRequestURI()));
     }
 
+    @ExceptionHandler(UsuariosRechazoException.class)
+    public ResponseEntity<ErrorResponse> usuariosRechazo(UsuariosRechazoException ex, HttpServletRequest request) {
+
+        return ResponseEntity
+                .status(ex.getStatus())
+                .body(ErrorResponse.de(ex.getStatus(), ex.getCodigo(), ex.getMessage(), request.getRequestURI()));
+    }
+
     @ExceptionHandler(NotificacionesRechazoException.class)
     public ResponseEntity<ErrorResponse> notificacionesRechazo(
             NotificacionesRechazoException ex, HttpServletRequest request) {
