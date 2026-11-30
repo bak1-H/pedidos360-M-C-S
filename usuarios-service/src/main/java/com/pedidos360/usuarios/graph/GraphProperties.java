@@ -15,7 +15,7 @@ public record GraphProperties(
 
     private static final String AUTORIDAD_POR_DEFECTO = "https://login.microsoftonline.com";
     private static final String GRAPH_POR_DEFECTO = "https://graph.microsoft.com";
-    private static final long PAUSA_POR_DEFECTO_MS = 1000;
+    private static final long PAUSA_POR_DEFECTO_MS = 1500;
 
     public GraphProperties {
         authorityUrl = vacio(authorityUrl) ? AUTORIDAD_POR_DEFECTO : authorityUrl;

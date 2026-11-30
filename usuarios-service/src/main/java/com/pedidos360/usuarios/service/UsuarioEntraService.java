@@ -93,7 +93,7 @@ public class UsuarioEntraService {
 
     private void revertirCreacion(String usuarioGraphId) {
         try {
-            graphClient.eliminarUsuario(usuarioGraphId);
+            graphClient.eliminarUsuarioRecienCreado(usuarioGraphId);
         } catch (RuntimeException ex) {
             log.error("No se pudo revertir la creación del usuario {} en Microsoft Entra ID; debe eliminarse a mano",
                     usuarioGraphId);

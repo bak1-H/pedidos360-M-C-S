@@ -28,7 +28,7 @@ public class GraphClient {
     private static final Logger log = LoggerFactory.getLogger(GraphClient.class);
 
     private static final Duration MARGEN_EXPIRACION = Duration.ofMinutes(2);
-    private static final int INTENTOS_ASIGNACION = 4;
+    private static final int INTENTOS_ASIGNACION = 5;
     private static final String SCOPE = "https://graph.microsoft.com/.default";
 
     private final RestClient restClient;
@@ -139,14 +139,32 @@ public class GraphClient {
             try {
                 return crearAsignacion(usuarioId, servicioId, rolId);
             } catch (GraphException ex) {
-                if (ex.getStatus() != 404) {
+                if (!ex.esReplicacionPendiente()) {
                     throw ex;
                 }
                 ultima = ex;
-                pausar();
+                pausarAntesDeReintentar(intento);
             }
         }
         throw ultima;
+    }
+
+    public void eliminarUsuarioRecienCreado(String usuarioId) {
+        for (int intento = 1; intento <= INTENTOS_ASIGNACION; intento++) {
+            try {
+                ejecutar(() -> restClient.delete()
+                        .uri(propiedades.graphUrl() + "/v1.0/users/{id}", usuarioId)
+                        .headers(h -> h.setBearerAuth(obtenerToken()))
+                        .retrieve()
+                        .toBodilessEntity());
+                return;
+            } catch (GraphException ex) {
+                if (ex.getStatus() != 404 || intento == INTENTOS_ASIGNACION) {
+                    throw ex;
+                }
+                pausarAntesDeReintentar(intento);
+            }
+        }
     }
 
     public void reemplazarRol(String usuarioId, String servicioId, String rolId) {
@@ -179,11 +197,7 @@ public class GraphClient {
 
     public void eliminarUsuario(String usuarioId) {
         try {
-            ejecutar(() -> restClient.delete()
-                    .uri(propiedades.graphUrl() + "/v1.0/users/{id}", usuarioId)
-                    .headers(h -> h.setBearerAuth(obtenerToken()))
-                    .retrieve()
-                    .toBodilessEntity());
+            eliminarUsuarioRecienCreado(usuarioId);
         } catch (GraphException ex) {
             if (ex.getStatus() != 404) {
                 throw ex;
@@ -258,9 +272,11 @@ public class GraphClient {
         } catch (RestClientResponseException ex) {
             HttpStatusCode status = ex.getStatusCode();
             String codigo = codigoDeError(ex);
-            log.warn("Microsoft Graph respondió {} ({})", status.value(), codigo);
-            boolean duplicado = status.value() == 400 && detalleDeError(ex).contains("already exists");
-            throw new GraphException(status.value(), mensajeGenerico(status.value()), duplicado);
+            String detalle = detalleDeError(ex);
+            log.warn("Microsoft Graph respondió {} ({}): {}", status.value(), codigo, detalle);
+            boolean duplicado = status.value() == 400 && detalle.contains("already exists");
+            boolean referenciaPendiente = status.value() == 400 && detalle.contains("Not a valid reference update");
+            throw new GraphException(status.value(), mensajeGenerico(status.value()), duplicado, referenciaPendiente);
         } catch (RestClientException ex) {
             log.warn("No se pudo contactar Microsoft Graph: {}", ex.getClass().getSimpleName());
             throw new GraphException("No se pudo contactar Microsoft Entra ID", ex);
@@ -307,9 +323,12 @@ public class GraphClient {
         return "";
     }
 
-    private void pausar() {
+    private void pausarAntesDeReintentar(int intento) {
+        if (intento >= INTENTOS_ASIGNACION) {
+            return;
+        }
         try {
-            Thread.sleep(propiedades.pausaReintentoMs());
+            Thread.sleep(propiedades.pausaReintentoMs() << (intento - 1));
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
             throw new GraphException("La operación fue interrumpida", ex);

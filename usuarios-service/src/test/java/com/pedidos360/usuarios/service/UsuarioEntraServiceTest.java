@@ -99,7 +99,7 @@ class UsuarioEntraServiceTest {
         assertThatThrownBy(() -> service.crear(new CrearUsuarioEntraRequest("Ana", "ana", Rol.ADMIN)))
                 .isInstanceOf(GraphException.class);
 
-        verify(graphClient).eliminarUsuario("oid-nuevo");
+        verify(graphClient).eliminarUsuarioRecienCreado("oid-nuevo");
         verify(usuarioRepository, never()).save(any());
     }
 
@@ -111,14 +111,14 @@ class UsuarioEntraServiceTest {
         assertThatThrownBy(() -> service.crear(new CrearUsuarioEntraRequest("Ana", "ana", Rol.ADMIN)))
                 .isInstanceOf(IllegalStateException.class);
 
-        verify(graphClient).eliminarUsuario("oid-nuevo");
+        verify(graphClient).eliminarUsuarioRecienCreado("oid-nuevo");
     }
 
     @Test
     void unFalloAlRevertirNoOcultaElErrorOriginal() {
         graphListoParaCrear();
         doThrow(new GraphException(502, "fallo original")).when(graphClient).asignarRol(any(), any(), any());
-        doThrow(new GraphException(502, "fallo al borrar")).when(graphClient).eliminarUsuario("oid-nuevo");
+        doThrow(new GraphException(502, "fallo al borrar")).when(graphClient).eliminarUsuarioRecienCreado("oid-nuevo");
 
         assertThatThrownBy(() -> service.crear(new CrearUsuarioEntraRequest("Ana", "ana", Rol.ADMIN)))
                 .hasMessage("fallo original");

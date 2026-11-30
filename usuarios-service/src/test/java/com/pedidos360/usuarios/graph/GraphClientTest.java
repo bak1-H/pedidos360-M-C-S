@@ -273,7 +273,7 @@ class GraphClientTest {
     @Test
     void laAsignacionDeRolFallaTrasAgotarLosReintentos() {
         esperarToken();
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 5; i++) {
             servidor.expect(requestTo(GRAPH + "/servicePrincipals/sp-1/appRoleAssignedTo"))
                     .andRespond(withStatus(HttpStatus.NOT_FOUND));
         }
@@ -318,9 +318,71 @@ class GraphClientTest {
     }
 
     @Test
-    void eliminarUnUsuarioQueGraphYaNoTieneNoEsUnError() {
+    void laAsignacionDeRolSeReintentaCuandoGraphRechazaLaReferenciaPorReplicacion() {
+        esperarToken();
+        servidor.expect(requestTo(GRAPH + "/servicePrincipals/sp-1/appRoleAssignedTo"))
+                .andRespond(withStatus(HttpStatus.BAD_REQUEST).contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"error\":{\"code\":\"Request_BadRequest\",\"message\":\"Not a valid reference update.\"}}"));
+        servidor.expect(requestTo(GRAPH + "/servicePrincipals/sp-1/appRoleAssignedTo"))
+                .andRespond(withStatus(HttpStatus.CREATED).contentType(MediaType.APPLICATION_JSON).body("{\"id\":\"as-1\"}"));
+
+        cliente.asignarRol("u-1", "sp-1", "r-admin");
+
+        servidor.verify();
+    }
+
+    @Test
+    void otroRechazo400DeLaAsignacionNoSeReintenta() {
+        esperarToken();
+        servidor.expect(requestTo(GRAPH + "/servicePrincipals/sp-1/appRoleAssignedTo"))
+                .andRespond(withStatus(HttpStatus.BAD_REQUEST).contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"error\":{\"code\":\"Request_BadRequest\",\"message\":\"Invalid appRoleId.\"}}"));
+
+        assertThatThrownBy(() -> cliente.asignarRol("u-1", "sp-1", "r-admin"))
+                .isInstanceOf(GraphException.class);
+        servidor.verify();
+    }
+
+    @Test
+    void borrarUnUsuarioRecienCreadoReintentaMientrasGraphAunNoLoVe() {
         esperarToken();
         servidor.expect(requestTo(GRAPH + "/users/u-1")).andRespond(withStatus(HttpStatus.NOT_FOUND));
+        esperarBorradoDeUsuario("u-1");
+
+        cliente.eliminarUsuarioRecienCreado("u-1");
+
+        servidor.verify();
+    }
+
+    @Test
+    void borrarUnUsuarioRecienCreadoFallaSiGraphNuncaLoVe() {
+        esperarToken();
+        for (int i = 0; i < 5; i++) {
+            servidor.expect(requestTo(GRAPH + "/users/u-1")).andRespond(withStatus(HttpStatus.NOT_FOUND));
+        }
+
+        assertThatThrownBy(() -> cliente.eliminarUsuarioRecienCreado("u-1"))
+                .isInstanceOf(GraphException.class);
+        servidor.verify();
+    }
+
+    @Test
+    void eliminarUnUsuarioReintentaSiGraphAunNoReplicaLaCreacion() {
+        esperarToken();
+        servidor.expect(requestTo(GRAPH + "/users/u-1")).andRespond(withStatus(HttpStatus.NOT_FOUND));
+        esperarBorradoDeUsuario("u-1");
+
+        cliente.eliminarUsuario("u-1");
+
+        servidor.verify();
+    }
+
+    @Test
+    void eliminarUnUsuarioQueGraphYaNoTieneNoEsUnError() {
+        esperarToken();
+        for (int i = 0; i < 5; i++) {
+            servidor.expect(requestTo(GRAPH + "/users/u-1")).andRespond(withStatus(HttpStatus.NOT_FOUND));
+        }
 
         cliente.eliminarUsuario("u-1");
 
