@@ -237,7 +237,7 @@ services:
     <<: *spring
     build:
       context: ..
-      dockerfile: usuarios-service/Dockerfile
+      target: usuarios-service
     environment:
       <<: [*spring-env, *db-env]
       AZURE_API_CLIENT_ID: ${AZURE_API_CLIENT_ID:-}
@@ -251,7 +251,7 @@ services:
     <<: *spring
     build:
       context: ..
-      dockerfile: pedidos-service/Dockerfile
+      target: pedidos-service
     environment:
       <<: [*spring-env, *db-env]
     depends_on: *spring-deps
@@ -260,7 +260,7 @@ services:
     <<: *spring
     build:
       context: ..
-      dockerfile: envios-service/Dockerfile
+      target: envios-service
     environment:
       <<: [*spring-env, *db-env]
     depends_on: *spring-deps
@@ -269,7 +269,7 @@ services:
     <<: *spring
     build:
       context: ..
-      dockerfile: notificaciones-service/Dockerfile
+      target: notificaciones-service
     environment:
       <<: [*spring-env, *db-env]
       TICKETS_OUTPUT_DIR: /app/tickets
@@ -281,7 +281,7 @@ services:
     <<: *spring
     build:
       context: ..
-      dockerfile: rabbit-admin-service/Dockerfile
+      target: rabbit-admin-service
     environment:
       <<: *spring-env
 
@@ -289,7 +289,7 @@ services:
     <<: *spring
     build:
       context: ..
-      dockerfile: kafka-admin-service/Dockerfile
+      target: kafka-admin-service
     environment:
       <<: *spring-env
 
@@ -298,7 +298,7 @@ services:
     mem_limit: 640m
     build:
       context: ..
-      dockerfile: bff/Dockerfile
+      target: bff
     environment:
       JAVA_TOOL_OPTIONS: -Xmx384m -Xss512k
       AZURE_TENANT_ID: ${AZURE_TENANT_ID}
