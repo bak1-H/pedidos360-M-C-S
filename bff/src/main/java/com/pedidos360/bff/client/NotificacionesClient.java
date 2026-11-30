@@ -13,6 +13,7 @@ import reactor.core.publisher.Mono;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor
@@ -53,6 +54,13 @@ public class NotificacionesClient {
         return enviar(notificacionesWebClient.get()
                 .uri("/internal/notificaciones/colas"))
                 .bodyToMono(LISTA)
+                .block();
+    }
+
+    public void eliminar(UUID id) {
+        enviar(notificacionesWebClient.delete()
+                .uri("/internal/notificaciones/{id}", id))
+                .toBodilessEntity()
                 .block();
     }
 

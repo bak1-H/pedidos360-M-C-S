@@ -1,5 +1,8 @@
 package com.pedidos360.pedidos.service;
 
+import com.pedidos360.pedidos.dto.ActualizarPedidoDTO;
+import com.pedidos360.pedidos.dto.DetallePedidoDTO;
+import com.pedidos360.pedidos.dto.PaqueteDTO;
 import com.pedidos360.pedidos.dto.PedidoRequestDTO;
 import com.pedidos360.pedidos.dto.PedidoResponseDTO;
 import com.pedidos360.pedidos.model.DetallePedido;
@@ -9,6 +12,7 @@ import com.pedidos360.pedidos.model.Pedido;
 import com.pedidos360.pedidos.repository.PedidoRepository;
 import com.pedidos360.pedidos.event.PedidoCreadoEvent;
 import com.pedidos360.pedidos.event.PedidoEstadoCambiadoEvent;
+import com.pedidos360.pedidos.exception.OperacionNoPermitidaException;
 import jakarta.persistence.EntityNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -41,26 +45,61 @@ public class PedidoService {
         pedido.setDireccionOrigen(request.direccionOrigen());
         pedido.setDireccionDestino(request.direccionDestino());
 
-        request.detalles().forEach(d -> {
-            DetallePedido detalle = new DetallePedido();
-            detalle.setDescripcion(d.descripcion());
-            detalle.setCantidad(d.cantidad());
-            detalle.setValorDeclarado(d.valorDeclarado());
-            pedido.agregarDetalle(detalle);
-        });
+        agregarDetalles(pedido, request.detalles());
 
         Paquete paquete = new Paquete();
-        paquete.setPesoKg(request.paquete().pesoKg());
-        paquete.setAlturaCm(request.paquete().alturaCm());
-        paquete.setAnchoCm(request.paquete().anchoCm());
-        paquete.setLargoCm(request.paquete().largoCm());
-        paquete.setTipo(request.paquete().tipo());
+        aplicarPaquete(paquete, request.paquete());
         pedido.asignarPaquete(paquete);
 
         PedidoResponseDTO creado = PedidoResponseDTO.from(pedidoRepository.save(pedido));
         eventPublisher.publishEvent(new PedidoCreadoEvent(
                 creado.id(), creado.clienteId(), creado.direccionDestino(), creado.fechaCreacion(), creado));
         return creado;
+    }
+
+    @Transactional
+    public PedidoResponseDTO actualizar(UUID id, ActualizarPedidoDTO request) {
+        Pedido pedido = pedidoRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new EntityNotFoundException("Pedido no encontrado: " + id));
+        if (pedido.getEstado() != EstadoPedido.CREADO) {
+            throw new OperacionNoPermitidaException(
+                    "Solo se puede editar un pedido en estado CREADO, estado actual: " + pedido.getEstado());
+        }
+        pedido.setDireccionOrigen(request.direccionOrigen());
+        pedido.setDireccionDestino(request.direccionDestino());
+        pedido.getDetalles().clear();
+        agregarDetalles(pedido, request.detalles());
+        aplicarPaquete(pedido.getPaquete(), request.paquete());
+        return PedidoResponseDTO.from(pedidoRepository.save(pedido));
+    }
+
+    @Transactional
+    public void eliminar(UUID id) {
+        Pedido pedido = pedidoRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new EntityNotFoundException("Pedido no encontrado: " + id));
+        if (pedido.getEstado() != EstadoPedido.CREADO && pedido.getEstado() != EstadoPedido.CANCELADO) {
+            throw new OperacionNoPermitidaException(
+                    "Solo se puede eliminar un pedido en estado CREADO o CANCELADO, estado actual: " + pedido.getEstado());
+        }
+        pedidoRepository.delete(pedido);
+    }
+
+    private void agregarDetalles(Pedido pedido, List<DetallePedidoDTO> detalles) {
+        detalles.forEach(d -> {
+            DetallePedido detalle = new DetallePedido();
+            detalle.setDescripcion(d.descripcion());
+            detalle.setCantidad(d.cantidad());
+            detalle.setValorDeclarado(d.valorDeclarado());
+            pedido.agregarDetalle(detalle);
+        });
+    }
+
+    private void aplicarPaquete(Paquete paquete, PaqueteDTO datos) {
+        paquete.setPesoKg(datos.pesoKg());
+        paquete.setAlturaCm(datos.alturaCm());
+        paquete.setAnchoCm(datos.anchoCm());
+        paquete.setLargoCm(datos.largoCm());
+        paquete.setTipo(datos.tipo());
     }
 
     @Transactional

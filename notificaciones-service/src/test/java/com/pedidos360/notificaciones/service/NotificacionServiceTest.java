@@ -9,6 +9,7 @@ import com.pedidos360.notificaciones.model.EstadoNotificacion;
 import com.pedidos360.notificaciones.model.Notificacion;
 import com.pedidos360.notificaciones.model.TipoNotificacion;
 import com.pedidos360.notificaciones.repository.NotificacionRepository;
+import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -168,5 +169,27 @@ class NotificacionServiceTest {
         assertThat(resumen.porTipo()).containsOnlyKeys("PEDIDO_CREADO").containsEntry("PEDIDO_CREADO", 4L);
         assertThat(resumen.porEstado()).containsOnlyKeys("PROCESADA", "MUERTA")
                 .containsEntry("MUERTA", 2L).containsEntry("PROCESADA", 0L);
+    }
+
+    @Test
+    void eliminaUnaNotificacionExistente() {
+        NotificacionService service = new NotificacionService(notificacionRepository);
+        UUID id = UUID.randomUUID();
+        when(notificacionRepository.existsById(id)).thenReturn(true);
+
+        service.eliminar(id);
+
+        verify(notificacionRepository).deleteById(id);
+    }
+
+    @Test
+    void eliminarLanzaExcepcionSiLaNotificacionNoExiste() {
+        NotificacionService service = new NotificacionService(notificacionRepository);
+        UUID id = UUID.randomUUID();
+        when(notificacionRepository.existsById(id)).thenReturn(false);
+
+        assertThatThrownBy(() -> service.eliminar(id)).isInstanceOf(EntityNotFoundException.class);
+
+        verify(notificacionRepository, never()).deleteById(any());
     }
 }

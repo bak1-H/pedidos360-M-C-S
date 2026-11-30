@@ -9,6 +9,7 @@ import {
   ESTADOS_NOTIFICACION,
   EstadoNotificacion,
   FlujoCola,
+  Notificacion,
   PaginaNotificaciones,
   ResumenNotificaciones,
   TIPOS_NOTIFICACION,
@@ -59,6 +60,11 @@ export class NotificacionesComponent {
   protected readonly pagina = signal<PaginaNotificaciones | null>(null);
   protected readonly resumen = signal<ResumenNotificaciones | null>(null);
   protected readonly colas = signal<Cola[]>([]);
+
+  protected readonly notificacionPorEliminar = signal<Notificacion | null>(null);
+  protected readonly eliminando = signal(false);
+  protected readonly exitoEliminacion = signal('');
+  protected readonly errorEliminacion = signal('');
 
   protected readonly cargando = signal(false);
   protected readonly error = signal<ErrorCarga>(null);
@@ -152,6 +158,43 @@ export class NotificacionesComponent {
         void this.actualizar();
       }
     }
+  }
+
+  protected pedirEliminar(notificacion: Notificacion): void {
+    this.exitoEliminacion.set('');
+    this.errorEliminacion.set('');
+    this.notificacionPorEliminar.set(notificacion);
+  }
+
+  protected cancelarEliminar(): void {
+    this.notificacionPorEliminar.set(null);
+  }
+
+  protected async confirmarEliminar(): Promise<void> {
+    const notificacion = this.notificacionPorEliminar();
+
+    if (!notificacion || this.eliminando()) {
+      return;
+    }
+
+    this.eliminando.set(true);
+    this.exitoEliminacion.set('');
+    this.errorEliminacion.set('');
+
+    try {
+      await firstValueFrom(this.servicio.eliminar(notificacion.id));
+      this.exitoEliminacion.set('Notificación eliminada.');
+    } catch (fallo) {
+      this.errorEliminacion.set(
+        fallo instanceof HttpErrorResponse && fallo.status === 404
+          ? 'Esa notificación ya no existe. Actualizamos la lista.'
+          : 'No pudimos eliminar la notificación. Intenta nuevamente.',
+      );
+    }
+
+    this.notificacionPorEliminar.set(null);
+    this.eliminando.set(false);
+    await this.actualizar();
   }
 
   protected alternarAutoActualizar(): void {

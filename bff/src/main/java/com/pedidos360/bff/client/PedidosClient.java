@@ -1,7 +1,10 @@
 package com.pedidos360.bff.client;
 
+import com.pedidos360.bff.dto.CrearPedidoRequest;
 import com.pedidos360.bff.dto.PedidoRequestDto;
 import com.pedidos360.bff.dto.PedidoResponseDto;
+import com.pedidos360.bff.exception.ConflictoException;
+import com.pedidos360.bff.exception.RecursoNoEncontradoException;
 import com.pedidos360.bff.security.IdentidadInterna;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -61,5 +64,36 @@ public class PedidosClient {
                 .bodyToFlux(PedidoResponseDto.class)
                 .collectList()
                 .block();
+    }
+
+    public PedidoResponseDto actualizar(UUID id, CrearPedidoRequest request, IdentidadInterna identidad) {
+        try {
+            return pedidosWebClient.put()
+                    .uri("/internal/pedidos/{id}", id)
+                    .headers(identidad::aplicar)
+                    .bodyValue(request)
+                    .retrieve()
+                    .bodyToMono(PedidoResponseDto.class)
+                    .block();
+        } catch (WebClientResponseException.NotFound e) {
+            throw new RecursoNoEncontradoException("Pedido no encontrado: " + id);
+        } catch (WebClientResponseException.Conflict e) {
+            throw new ConflictoException("Solo se puede editar un pedido en estado CREADO");
+        }
+    }
+
+    public void eliminar(UUID id, IdentidadInterna identidad) {
+        try {
+            pedidosWebClient.delete()
+                    .uri("/internal/pedidos/{id}", id)
+                    .headers(identidad::aplicar)
+                    .retrieve()
+                    .toBodilessEntity()
+                    .block();
+        } catch (WebClientResponseException.NotFound e) {
+            throw new RecursoNoEncontradoException("Pedido no encontrado: " + id);
+        } catch (WebClientResponseException.Conflict e) {
+            throw new ConflictoException("Solo se puede eliminar un pedido en estado CREADO o CANCELADO");
+        }
     }
 }

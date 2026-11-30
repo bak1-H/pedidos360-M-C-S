@@ -7,6 +7,7 @@ import com.pedidos360.envios.service.EnvioService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -48,6 +49,12 @@ public class EnvioInternalController {
             @PathVariable UUID id,
             @Valid @RequestBody CambioEstadoEnvioDTO cambio) {
         return ResponseEntity.ok(envioService.cambiarEstado(id, cambio));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> eliminar(@PathVariable UUID id) {
+        envioService.eliminar(id);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/repartidor/{repartidorId}")

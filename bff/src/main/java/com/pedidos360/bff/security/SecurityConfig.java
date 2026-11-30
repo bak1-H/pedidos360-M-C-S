@@ -55,14 +55,18 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/bff/pedidos").hasRole("ADMIN")
                         // Dueño o ADMIN se verifica en el controller, no aca.
                         .requestMatchers(HttpMethod.GET, "/bff/pedidos/*").authenticated()
+                        .requestMatchers(HttpMethod.PUT, "/bff/pedidos/*").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/bff/pedidos/*").hasRole("ADMIN")
 
                         .requestMatchers(HttpMethod.GET, "/bff/envios/mios").hasRole("REPARTIDOR")
                         .requestMatchers(HttpMethod.GET, "/bff/envios").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/bff/envios").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/bff/envios/*/estado")
                                 .hasAnyRole("REPARTIDOR", "ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/bff/envios/*").hasRole("ADMIN")
 
                         .requestMatchers(HttpMethod.GET, "/bff/usuarios").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/bff/usuarios/*").hasRole("ADMIN")
 
                         .requestMatchers("/bff/rabbit/**").hasRole("ADMIN")
 

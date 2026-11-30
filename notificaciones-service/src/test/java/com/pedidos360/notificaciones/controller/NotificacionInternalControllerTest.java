@@ -10,6 +10,10 @@ import com.pedidos360.notificaciones.model.EstadoNotificacion;
 import com.pedidos360.notificaciones.model.TipoNotificacion;
 import com.pedidos360.notificaciones.service.ColaService;
 import com.pedidos360.notificaciones.service.NotificacionService;
+import jakarta.persistence.EntityNotFoundException;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -134,5 +138,32 @@ class NotificacionInternalControllerTest {
                 .andExpect(jsonPath("$[1].categoria").value("DLQ"))
                 .andExpect(jsonPath("$[1].mensajes").value(2))
                 .andExpect(jsonPath("$[1].consumidores").value(1));
+    }
+
+    @Test
+    void eliminarDevuelve204() throws Exception {
+        UUID id = UUID.randomUUID();
+
+        mockMvc.perform(delete("/internal/notificaciones/{id}", id).header("X-Internal-Token", TOKEN))
+                .andExpect(status().isNoContent());
+
+        verify(notificacionService).eliminar(id);
+    }
+
+    @Test
+    void eliminarUnaNotificacionInexistenteDevuelve404() throws Exception {
+        UUID id = UUID.randomUUID();
+        doThrow(new EntityNotFoundException("Notificación no encontrada: " + id))
+                .when(notificacionService).eliminar(id);
+
+        mockMvc.perform(delete("/internal/notificaciones/{id}", id).header("X-Internal-Token", TOKEN))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("not_found"));
+    }
+
+    @Test
+    void eliminarSinTokenDevuelve401() throws Exception {
+        mockMvc.perform(delete("/internal/notificaciones/{id}", UUID.randomUUID()))
+                .andExpect(status().isUnauthorized());
     }
 }

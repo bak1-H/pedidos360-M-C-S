@@ -16,9 +16,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -76,5 +78,19 @@ public class PedidosBffController {
     @GetMapping
     public List<PedidoResponseDto> listarTodos(@AuthenticationPrincipal Jwt jwt) {
         return pedidosClient.listarTodos(IdentidadInterna.desde(jwt));
+    }
+
+    @PutMapping("/{id}")
+    public PedidoResponseDto actualizar(
+            @PathVariable UUID id,
+            @Valid @RequestBody CrearPedidoRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+        return pedidosClient.actualizar(id, request, IdentidadInterna.desde(jwt));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> eliminar(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
+        pedidosClient.eliminar(id, IdentidadInterna.desde(jwt));
+        return ResponseEntity.noContent().build();
     }
 }

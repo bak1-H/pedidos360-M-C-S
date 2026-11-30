@@ -111,6 +111,18 @@
       <span class="badge">{{ usuarios().length }}</span>
     </div>
 
+    @if (eliminacion(); as pendiente) {
+      @if (pendiente.tipo === 'usuario') {
+        <div class="notice notice-error" role="alert">
+          <p>¿Eliminar {{ pendiente.descripcion }}? Esta acción no se puede deshacer.</p>
+          <div class="toolbar">
+            <button type="button" class="danger-button" (click)="confirmarEliminacion()" [disabled]="saving()">Confirmar eliminación</button>
+            <button type="button" class="secondary-button" (click)="cancelarEliminacion()" [disabled]="saving()">Cancelar</button>
+          </div>
+        </div>
+      }
+    }
+
     @if (usuarios().length) {
       <div class="table-wrap" tabindex="0" role="region" aria-label="Tabla de datos desplazable">
         <table class="data-table">
@@ -119,6 +131,7 @@
               <th>Nombre</th>
               <th>Correo</th>
               <th>Rol</th>
+              <th><span class="visually-hidden">Acciones</span></th>
             </tr>
           </thead>
           <tbody>
@@ -127,6 +140,11 @@
                 <td>{{ usuario.nombre }}</td>
                 <td>{{ usuario.email }}</td>
                 <td><span class="badge">{{ usuario.rol }}</span></td>
+                <td>
+                  <button type="button" class="inline-button" (click)="pedirEliminarUsuario(usuario)" [disabled]="saving()">
+                    Eliminar<span class="visually-hidden"> a {{ usuario.nombre }}</span>
+                  </button>
+                </td>
               </tr>
             }
           </tbody>
@@ -157,6 +175,68 @@
     </label>
   </div>
 
+    @if (eliminacion(); as pendiente) {
+      @if (pendiente.tipo !== 'usuario') {
+        <div class="notice notice-error" role="alert">
+          <p>¿Eliminar {{ pendiente.descripcion }}? Esta acción no se puede deshacer.</p>
+          <div class="toolbar">
+            <button type="button" class="danger-button" (click)="confirmarEliminacion()" [disabled]="saving()">Confirmar eliminación</button>
+            <button type="button" class="secondary-button" (click)="cancelarEliminacion()" [disabled]="saving()">Cancelar</button>
+          </div>
+        </div>
+      }
+    }
+
+  @if (pedidoEnEdicion()) {
+    <form class="form-grid page-card-soft" [formGroup]="edicionForm" (ngSubmit)="guardarEdicion()">
+      <h4 class="form-span-2">Editar pedido {{ referencia(pedidoEnEdicion()) }}</h4>
+
+      <label class="form-field">
+        <span class="field-label">Origen</span>
+        <input class="input" type="text" formControlName="direccionOrigen" />
+      </label>
+
+      <label class="form-field">
+        <span class="field-label">Destino</span>
+        <input class="input" type="text" formControlName="direccionDestino" />
+      </label>
+
+      <label class="form-field">
+        <span class="field-label">Peso (kg)</span>
+        <input class="input" type="number" step="0.1" formControlName="pesoKg" />
+      </label>
+
+      <label class="form-field">
+        <span class="field-label">Tipo de paquete</span>
+        <select class="select" formControlName="tipoPaquete">
+          @for (tipo of tiposPaquete; track tipo.valor) {
+            <option [value]="tipo.valor">{{ tipo.etiqueta }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="form-field">
+        <span class="field-label">Alto (cm)</span>
+        <input class="input" type="number" formControlName="alturaCm" />
+      </label>
+
+      <label class="form-field">
+        <span class="field-label">Ancho (cm)</span>
+        <input class="input" type="number" formControlName="anchoCm" />
+      </label>
+
+      <label class="form-field">
+        <span class="field-label">Largo (cm)</span>
+        <input class="input" type="number" formControlName="largoCm" />
+      </label>
+
+      <div class="toolbar form-span-2">
+        <button type="submit" class="primary-button" [disabled]="saving()">Guardar cambios</button>
+        <button type="button" class="secondary-button" (click)="cancelarEdicion()" [disabled]="saving()">Cancelar</button>
+      </div>
+    </form>
+  }
+
   @if (loading() && !pedidos().length) {
     <div class="empty-state">Cargando pedidos…</div>
   } @else if (pedidosFiltrados().length) {
@@ -170,6 +250,7 @@
             <th>Origen</th>
             <th>Destino</th>
             <th>Creado</th>
+            <th><span class="visually-hidden">Acciones</span></th>
           </tr>
         </thead>
         <tbody>
@@ -181,6 +262,25 @@
               <td>{{ pedido.direccionOrigen }}</td>
               <td>{{ pedido.direccionDestino }}</td>
               <td>{{ fecha(pedido.fechaCreacion) }}</td>
+              <td>
+                <div class="toolbar">
+                  @if (puedeEditar(pedido)) {
+                    <button type="button" class="inline-button" (click)="editarPedido(pedido)" [disabled]="saving()">
+                      Editar<span class="visually-hidden"> pedido {{ referencia(pedido.id) }}</span>
+                    </button>
+                  }
+                  @if (puedeEliminarPedido(pedido)) {
+                    <button type="button" class="inline-button" (click)="pedirEliminarPedido(pedido)" [disabled]="saving()">
+                      Eliminar<span class="visually-hidden"> pedido {{ referencia(pedido.id) }}</span>
+                    </button>
+                  }
+                  @if (puedeEliminarEnvio(pedido)) {
+                    <button type="button" class="inline-button" (click)="pedirEliminarEnvio(pedido)" [disabled]="saving()">
+                      Eliminar envío<span class="visually-hidden"> del pedido {{ referencia(pedido.id) }}</span>
+                    </button>
+                  }
+                </div>
+              </td>
             </tr>
           }
         </tbody>

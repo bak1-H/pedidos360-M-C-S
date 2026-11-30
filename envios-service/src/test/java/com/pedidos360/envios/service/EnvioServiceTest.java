@@ -11,6 +11,8 @@ import com.pedidos360.envios.model.Envio;
 import com.pedidos360.envios.model.EstadoEnvio;
 import com.pedidos360.envios.repository.EnvioRepository;
 import jakarta.persistence.EntityNotFoundException;
+import com.pedidos360.envios.exception.EnvioNoEliminableException;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -186,5 +188,41 @@ class EnvioServiceTest {
         List<EnvioResponseDTO> envios = service.listarTodos();
 
         assertThat(envios).extracting(EnvioResponseDTO::id).containsExactly(reciente.getId(), antiguo.getId());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = EstadoEnvio.class, names = {"PENDIENTE", "FALLIDO"})
+    void eliminaUnEnvioPendienteOFallido(EstadoEnvio estado) {
+        EnvioService service = new EnvioService(envioRepository, eventPublisher);
+        Envio envio = envioEn(estado);
+        when(envioRepository.findById(envio.getId())).thenReturn(Optional.of(envio));
+
+        service.eliminar(envio.getId());
+
+        verify(envioRepository).delete(envio);
+        verifyNoInteractions(eventPublisher);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = EstadoEnvio.class, names = {"EN_TRANSITO", "ENTREGADO"})
+    void noEliminaUnEnvioEnTransitoOEntregado(EstadoEnvio estado) {
+        EnvioService service = new EnvioService(envioRepository, eventPublisher);
+        Envio envio = envioEn(estado);
+        when(envioRepository.findById(envio.getId())).thenReturn(Optional.of(envio));
+
+        assertThatThrownBy(() -> service.eliminar(envio.getId()))
+                .isInstanceOf(EnvioNoEliminableException.class)
+                .hasMessageContaining(estado.name());
+
+        verify(envioRepository, never()).delete(any(Envio.class));
+    }
+
+    @Test
+    void eliminarLanzaExcepcionSiElEnvioNoExiste() {
+        EnvioService service = new EnvioService(envioRepository, eventPublisher);
+        UUID id = UUID.randomUUID();
+        when(envioRepository.findById(id)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.eliminar(id)).isInstanceOf(EntityNotFoundException.class);
     }
 }

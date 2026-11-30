@@ -5,6 +5,7 @@ import com.pedidos360.envios.dto.EnvioRequestDTO;
 import com.pedidos360.envios.dto.EnvioResponseDTO;
 import com.pedidos360.envios.event.EnvioAsignadoEvent;
 import com.pedidos360.envios.exception.EnvioDuplicadoException;
+import com.pedidos360.envios.exception.EnvioNoEliminableException;
 import com.pedidos360.envios.exception.TransicionInvalidaException;
 import com.pedidos360.envios.exception.ViolacionUnicidad;
 import com.pedidos360.envios.event.EnvioEstadoCambiadoEvent;
@@ -98,6 +99,16 @@ public class EnvioService {
                 actualizado.id(), actualizado.pedidoId(), actualizado.repartidorId(), actualizado.estadoEnvio(),
                 cambio.descripcionEvento(), actualizado.fechaAsignacion(), actualizado.fechaEntregaEstimada()));
         return actualizado;
+    }
+
+    @Transactional
+    public void eliminar(UUID id) {
+        Envio envio = envioRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Envío no encontrado: " + id));
+        if (envio.getEstadoEnvio() != EstadoEnvio.PENDIENTE && envio.getEstadoEnvio() != EstadoEnvio.FALLIDO) {
+            throw new EnvioNoEliminableException(envio.getEstadoEnvio());
+        }
+        envioRepository.delete(envio);
     }
 
     private void publicarCambioDeEstado(EnvioResponseDTO envio, CambioEstadoEnvioDTO cambio) {

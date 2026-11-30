@@ -75,4 +75,17 @@ public class UsuariosClient {
                 .collectList()
                 .block();
     }
+
+    public void eliminar(UUID id, IdentidadInterna identidad) {
+        try {
+            usuariosWebClient.delete()
+                    .uri("/internal/usuarios/{id}", id)
+                    .headers(identidad::aplicar)
+                    .retrieve()
+                    .toBodilessEntity()
+                    .block();
+        } catch (WebClientResponseException.NotFound e) {
+            throw new RecursoNoEncontradoException("Usuario no encontrado: " + id);
+        }
+    }
 }

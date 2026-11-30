@@ -105,4 +105,33 @@ class EnviosClientTest {
         assertThatThrownBy(() -> clienteQueResponde(HttpStatus.INTERNAL_SERVER_ERROR, "{}").listarTodos(identidad))
                 .isInstanceOf(WebClientResponseException.class);
     }
+
+    @Test
+    void eliminarPropagaElCodigoDeUn409DeEnvioNoEliminable() {
+        EnviosClient client = clienteQueResponde(HttpStatus.CONFLICT,
+                "{\"error\":\"ENVIO_NO_ELIMINABLE\",\"message\":\"detalle interno\"}");
+
+        assertThatThrownBy(() -> client.eliminar(UUID.randomUUID(), identidad))
+                .isInstanceOfSatisfying(EnvioRechazoException.class, ex -> {
+                    assertThat(ex.getStatus()).isEqualTo(409);
+                    assertThat(ex.getCodigo()).isEqualTo("ENVIO_NO_ELIMINABLE");
+                    assertThat(ex.getMessage()).isEqualTo("Solo se puede eliminar un envío PENDIENTE o FALLIDO");
+                });
+    }
+
+    @Test
+    void eliminarPropagaUn404() {
+        EnviosClient client = clienteQueResponde(HttpStatus.NOT_FOUND, "{\"error\":\"not_found\"}");
+
+        assertThatThrownBy(() -> client.eliminar(UUID.randomUUID(), identidad))
+                .isInstanceOfSatisfying(EnvioRechazoException.class,
+                        ex -> assertThat(ex.getStatus()).isEqualTo(404));
+    }
+
+    @Test
+    void eliminarConUn204NoLanzaNada() {
+        EnviosClient client = clienteQueResponde(HttpStatus.NO_CONTENT, "");
+
+        client.eliminar(UUID.randomUUID(), identidad);
+    }
 }

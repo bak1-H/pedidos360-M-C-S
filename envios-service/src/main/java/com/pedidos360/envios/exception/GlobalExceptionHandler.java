@@ -24,6 +24,12 @@ public class GlobalExceptionHandler {
                 .body(Map.of("error", "TRANSICION_INVALIDA", "message", ex.getMessage()));
     }
 
+    @ExceptionHandler(EnvioNoEliminableException.class)
+    public ResponseEntity<Map<String, String>> handleEnvioNoEliminable(EnvioNoEliminableException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("error", "ENVIO_NO_ELIMINABLE", "message", ex.getMessage()));
+    }
+
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<Map<String, String>> handleIntegridad(DataIntegrityViolationException ex) {
         if (!ViolacionUnicidad.esDeUnicidad(ex)) {

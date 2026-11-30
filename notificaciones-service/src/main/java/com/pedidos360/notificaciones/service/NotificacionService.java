@@ -9,6 +9,7 @@ import com.pedidos360.notificaciones.model.EstadoNotificacion;
 import com.pedidos360.notificaciones.model.Notificacion;
 import com.pedidos360.notificaciones.model.TipoNotificacion;
 import com.pedidos360.notificaciones.repository.NotificacionRepository;
+import jakarta.persistence.EntityNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -78,6 +79,14 @@ public class NotificacionService {
             porEstado.put(estado.name(), notificacionRepository.countByEstado(estado));
         }
         return new ResumenResponse(notificacionRepository.count(), porTipo, porEstado);
+    }
+
+    @Transactional
+    public void eliminar(UUID id) {
+        if (!notificacionRepository.existsById(id)) {
+            throw new EntityNotFoundException("Notificación no encontrada: " + id);
+        }
+        notificacionRepository.deleteById(id);
     }
 
     private Page<Notificacion> buscar(TipoNotificacion tipo, EstadoNotificacion estado, Pageable pageable) {

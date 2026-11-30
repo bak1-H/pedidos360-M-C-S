@@ -171,6 +171,24 @@
     </div>
   </div>
 
+  @if (exitoEliminacion()) {
+    <p class="notice notice-success" role="status">{{ exitoEliminacion() }}</p>
+  }
+
+  @if (errorEliminacion()) {
+    <p class="notice notice-error" role="alert">{{ errorEliminacion() }}</p>
+  }
+
+  @if (notificacionPorEliminar(); as pendiente) {
+    <div class="notice notice-error" role="alert">
+      <p>¿Eliminar la notificación para <strong>{{ pendiente.destinatario }}</strong>? Esta acción no se puede deshacer.</p>
+      <div class="toolbar">
+        <button type="button" class="danger-button" (click)="confirmarEliminar()" [disabled]="eliminando()">Confirmar eliminación</button>
+        <button type="button" class="secondary-button" (click)="cancelarEliminar()" [disabled]="eliminando()">Cancelar</button>
+      </div>
+    </div>
+  }
+
   @if (filas().length) {
     <div class="table-wrap" tabindex="0" role="region" aria-label="Tabla de datos desplazable">
       <table class="data-table">
@@ -183,6 +201,7 @@
             <th scope="col">Destinatario</th>
             <th scope="col">Mensaje</th>
             <th scope="col">Cola</th>
+            <th scope="col"><span class="visually-hidden">Acciones</span></th>
           </tr>
         </thead>
         <tbody>
@@ -199,6 +218,11 @@
               <td>{{ fila.destinatario }}</td>
               <td class="celda-mensaje">{{ fila.mensaje }}</td>
               <td class="mono">{{ fila.cola }}</td>
+              <td>
+                <button type="button" class="inline-button" (click)="pedirEliminar(fila)" [disabled]="eliminando()">
+                  Eliminar<span class="visually-hidden"> notificación para {{ fila.destinatario }}</span>
+                </button>
+              </td>
             </tr>
           }
         </tbody>

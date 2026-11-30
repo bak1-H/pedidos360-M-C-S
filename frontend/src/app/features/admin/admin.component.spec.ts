@@ -255,4 +255,126 @@ describe('AdminComponent', () => {
     expect(texto).toContain('Fallido');
     expect(texto).not.toContain('Creado');
   });
+
+  describe('deletion and edition', () => {
+    const detalle = {
+      pedido: {
+        id: 'p1',
+        clienteId: 'c1',
+        estado: 'CREADO',
+        direccionOrigen: 'Origen',
+        direccionDestino: 'Destino',
+        fechaCreacion: '',
+        detalles: [{ descripcion: 'Caja', cantidad: 2, valorDeclarado: 100 }],
+        paquete: { pesoKg: 2, alturaCm: 3, anchoCm: 4, largoCm: 5, tipo: 'CAJA' as const },
+      },
+      envio: null,
+    };
+
+    function botones(raiz: HTMLElement, texto: string): HTMLButtonElement[] {
+      return Array.from(raiz.querySelectorAll('button')).filter((b) => b.textContent?.trim().startsWith(texto));
+    }
+
+    async function pulsar(fixture: ReturnType<typeof crear>, boton: HTMLButtonElement | undefined): Promise<HTMLElement> {
+      boton?.click();
+      return estabilizar(fixture);
+    }
+
+    it('offers delete only for CREADO or CANCELADO pedidos and edit only for CREADO ones', async () => {
+      const raiz = await estabilizar(crear(bffBase()));
+
+      expect(botones(raiz, 'Editar').length).toBe(4);
+      expect(botones(raiz, 'Eliminar pedido').length).toBe(5);
+    });
+
+    it('offers delete envio only for PENDIENTE or FALLIDO envios', async () => {
+      const raiz = await estabilizar(crear(bffBase()));
+
+      expect(botones(raiz, 'Eliminar envío').length).toBe(2);
+    });
+
+    it('asks for confirmation and deletes the pedido only after confirming', async () => {
+      const eliminarPedido = vi.fn(() => of(undefined));
+      const fixture = crear({ ...bffBase(), eliminarPedido });
+      let raiz = await estabilizar(fixture);
+
+      raiz = await pulsar(fixture, botones(raiz, 'Eliminar pedido')[0]);
+
+      expect(eliminarPedido).not.toHaveBeenCalled();
+      expect(raiz.textContent).toContain('¿Eliminar el pedido #P1?');
+
+      raiz = await pulsar(fixture, botones(raiz, 'Confirmar eliminación')[0]);
+
+      expect(eliminarPedido).toHaveBeenCalledWith('p1');
+      expect(raiz.textContent).toContain('Se eliminó el pedido #P1.');
+    });
+
+    it('deletes the envio by its own id', async () => {
+      const eliminarEnvio = vi.fn(() => of(undefined));
+      const fixture = crear({ ...bffBase(), eliminarEnvio });
+      let raiz = await estabilizar(fixture);
+
+      raiz = await pulsar(fixture, botones(raiz, 'Eliminar envío')[0]);
+      await pulsar(fixture, botones(raiz, 'Confirmar eliminación')[0]);
+
+      expect(eliminarEnvio).toHaveBeenCalledWith('e-p2');
+    });
+
+    it('deletes a usuario after confirmation', async () => {
+      const eliminarUsuario = vi.fn(() => of(undefined));
+      const fixture = crear({ ...bffBase(), eliminarUsuario });
+      let raiz = await estabilizar(fixture);
+
+      raiz = await pulsar(fixture, botones(raiz, 'Eliminar a Rita')[0]);
+      await pulsar(fixture, botones(raiz, 'Confirmar eliminación')[0]);
+
+      expect(eliminarUsuario).toHaveBeenCalledWith('r1');
+    });
+
+    it('cancels a pending deletion without calling the service', async () => {
+      const eliminarPedido = vi.fn(() => of(undefined));
+      const fixture = crear({ ...bffBase(), eliminarPedido });
+      let raiz = await estabilizar(fixture);
+
+      raiz = await pulsar(fixture, botones(raiz, 'Eliminar pedido')[0]);
+      raiz = await pulsar(fixture, botones(raiz, 'Cancelar')[0]);
+
+      expect(eliminarPedido).not.toHaveBeenCalled();
+      expect(raiz.textContent).not.toContain('¿Eliminar el pedido');
+    });
+
+    it('shows a conflict message when the backend rejects the deletion', async () => {
+      const eliminarPedido = vi.fn(() => throwError(() => rechazo(409, 'CONFLICTO')));
+      const fixture = crear({ ...bffBase(), eliminarPedido });
+      let raiz = await estabilizar(fixture);
+
+      raiz = await pulsar(fixture, botones(raiz, 'Eliminar pedido')[0]);
+      raiz = await pulsar(fixture, botones(raiz, 'Confirmar eliminación')[0]);
+
+      expect(raiz.querySelector('[role="alert"]')?.textContent).toContain('No se puede eliminar en el estado actual');
+    });
+
+    it('loads the pedido and saves the edited addresses and package keeping the detalles', async () => {
+      const actualizarPedido = vi.fn(() => of({ ...pedido('p1') }));
+      const fixture = crear({ ...bffBase(), obtenerPedido: (() => of(detalle)) as never, actualizarPedido });
+      let raiz = await estabilizar(fixture);
+
+      raiz = await pulsar(fixture, botones(raiz, 'Editar')[0]);
+
+      const origen = raiz.querySelector('input[formControlName="direccionOrigen"]') as HTMLInputElement;
+      expect(origen.value).toBe('Origen');
+      origen.value = 'Nuevo origen 123';
+      origen.dispatchEvent(new Event('input'));
+
+      (raiz.querySelector('form.form-grid.page-card-soft') as HTMLFormElement).dispatchEvent(new Event('submit'));
+      await estabilizar(fixture);
+
+      expect(actualizarPedido).toHaveBeenCalledWith('p1', {
+        direccionOrigen: 'Nuevo origen 123',
+        direccionDestino: 'Destino',
+        detalles: [{ descripcion: 'Caja', cantidad: 2, valorDeclarado: 100 }],
+        paquete: { pesoKg: 2, alturaCm: 3, anchoCm: 4, largoCm: 5, tipo: 'CAJA' },
+      });
+    });
+  });
 });

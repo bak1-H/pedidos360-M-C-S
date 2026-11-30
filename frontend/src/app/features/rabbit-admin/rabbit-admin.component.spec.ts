@@ -33,6 +33,13 @@ async function enviar(fixture: ReturnType<typeof crear>, selector: string): Prom
   return html;
 }
 
+async function confirmar(fixture: ReturnType<typeof crear>): Promise<void> {
+  const html = fixture.nativeElement as HTMLElement;
+  (html.querySelector('#confirmar-eliminacion') as HTMLButtonElement).click();
+  await fixture.whenStable();
+  fixture.detectChanges();
+}
+
 describe('RabbitAdminComponent', () => {
   it('does not call the service when the queue name is invalid', async () => {
     const crearCola = vi.fn(() => of(colaCreada));
@@ -91,6 +98,7 @@ describe('RabbitAdminComponent', () => {
 
     escribir(html, '#exchange-eliminar-nombre', 'pedidos.exchange');
     await enviar(fixture, '#form-eliminar-exchange');
+    await confirmar(fixture);
 
     expect(eliminarExchange).toHaveBeenCalledWith('pedidos.exchange');
     expect(html.querySelector('[role="alert"]')?.textContent).toContain('El exchange está protegido');
@@ -106,6 +114,12 @@ describe('RabbitAdminComponent', () => {
     escribir(html, '#binding-routing-key', 'k');
     (html.querySelector('#binding-eliminar') as HTMLButtonElement).click();
     await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(eliminarBinding).not.toHaveBeenCalled();
+    expect(html.textContent).toContain('¿Eliminar el binding de ex.a hacia cola.a?');
+
+    await confirmar(fixture);
 
     expect(eliminarBinding).toHaveBeenCalledWith({
       exchange: 'ex.a',
@@ -113,5 +127,40 @@ describe('RabbitAdminComponent', () => {
       tipoDestino: 'queue',
       routingKey: 'k',
     });
+  });
+
+  it('does not delete a queue until the confirmation step is accepted', async () => {
+    const eliminarCola = vi.fn(() => of(undefined));
+    const fixture = crear({ eliminarCola });
+    const html = fixture.nativeElement as HTMLElement;
+
+    escribir(html, '#cola-buscar-nombre', 'cola.a');
+    (html.querySelector('#form-buscar-cola .secondary-button') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(eliminarCola).not.toHaveBeenCalled();
+    expect(html.textContent).toContain('¿Eliminar la cola cola.a?');
+
+    await confirmar(fixture);
+
+    expect(eliminarCola).toHaveBeenCalledWith('cola.a');
+    expect(html.textContent).toContain('Cola cola.a eliminada.');
+  });
+
+  it('cancels a pending deletion without calling the service', async () => {
+    const eliminarExchange = vi.fn(() => of(undefined));
+    const fixture = crear({ eliminarExchange });
+    const html = fixture.nativeElement as HTMLElement;
+
+    escribir(html, '#exchange-eliminar-nombre', 'ex.a');
+    await enviar(fixture, '#form-eliminar-exchange');
+    const cancelar = Array.from(html.querySelectorAll('button')).find((boton) => boton.textContent?.trim() === 'Cancelar');
+    cancelar?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(eliminarExchange).not.toHaveBeenCalled();
+    expect(html.textContent).not.toContain('¿Eliminar el exchange ex.a?');
   });
 });

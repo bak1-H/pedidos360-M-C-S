@@ -55,4 +55,12 @@ describe('NotificacionesService', () => {
     expect(req.request.method).toBe('GET');
     req.flush([]);
   });
+
+  it('deletes a notification by id', () => {
+    servicio.eliminar('abc').subscribe();
+
+    const req = http.expectOne(`${base}/abc`);
+    expect(req.request.method).toBe('DELETE');
+    req.flush(null);
+  });
 });

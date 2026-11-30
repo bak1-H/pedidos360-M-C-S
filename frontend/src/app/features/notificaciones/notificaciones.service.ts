@@ -34,6 +34,10 @@ export class NotificacionesService {
     return this.http.get<ResumenNotificaciones>(`${this.baseUrl}/resumen`);
   }
 
+  eliminar(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${id}`);
+  }
+
   colas(): Observable<Cola[]> {
     return this.http.get<Cola[]>(`${this.baseUrl}/colas`);
   }

@@ -7,6 +7,7 @@ import com.pedidos360.usuarios.service.UsuarioService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -48,5 +49,11 @@ public class UsuarioInternalController {
     public UsuarioResponse actualizarRol(@PathVariable UUID id,
                                          @Valid @RequestBody ActualizarRolRequest request) {
         return usuarioService.actualizarRol(id, request.rol());
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> eliminar(@PathVariable UUID id) {
+        usuarioService.eliminar(id);
+        return ResponseEntity.noContent().build();
     }
 }

@@ -112,6 +112,14 @@ export class BffService {
     return this.http.get<PedidoResponseDto[]>(`${this.baseUrl}/pedidos`);
   }
 
+  actualizarPedido(id: string, request: CrearPedidoRequest): Observable<PedidoResponseDto> {
+    return this.http.put<PedidoResponseDto>(`${this.baseUrl}/pedidos/${id}`, request);
+  }
+
+  eliminarPedido(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/pedidos/${id}`);
+  }
+
   obtenerPedido(id: string): Observable<PedidoConTrackingResponse> {
     return this.http.get<PedidoConTrackingResponse>(`${this.baseUrl}/pedidos/${id}`);
   }
@@ -126,6 +134,14 @@ export class BffService {
 
   obtenerMisEnvios(): Observable<EnvioResponseDto[]> {
     return this.http.get<EnvioResponseDto[]>(`${this.baseUrl}/envios/mios`);
+  }
+
+  eliminarEnvio(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/envios/${id}`);
+  }
+
+  eliminarUsuario(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/usuarios/${id}`);
   }
 
   cambiarEstadoEnvio(id: string, request: CambioEstadoEnvioDto): Observable<EnvioResponseDto> {

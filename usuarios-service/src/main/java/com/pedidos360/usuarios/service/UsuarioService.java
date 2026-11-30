@@ -60,4 +60,12 @@ public class UsuarioService {
         usuario.setRol(nuevoRol);
         return UsuarioResponse.desde(usuarioRepository.save(usuario));
     }
+
+    @Transactional
+    public void eliminar(UUID id) {
+        Usuario usuario = usuarioRepository.findById(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException(
+                        "No existe un usuario con id " + id));
+        usuarioRepository.delete(usuario);
+    }
 }

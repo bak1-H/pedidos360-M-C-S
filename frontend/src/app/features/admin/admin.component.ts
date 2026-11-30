@@ -1,9 +1,11 @@
 import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { firstValueFrom } from 'rxjs';
+import { Observable, firstValueFrom } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import {
   BffService,
+  CrearPedidoRequest,
+  DetallePedidoDto,
   EnvioRequestDto,
   PedidoResponseDto,
   UsuarioDto,
@@ -22,6 +24,12 @@ import {
 } from '../../shared/seguimiento';
 
 export type FiltroPedidos = GrupoEstado | 'todos';
+
+export interface EliminacionPendiente {
+  tipo: 'pedido' | 'envio' | 'usuario';
+  id: string;
+  descripcion: string;
+}
 
 @Component({
   selector: 'app-admin',
@@ -49,6 +57,9 @@ export class AdminComponent {
   );
 
   protected readonly envios = signal<EnviosPorPedido>({});
+  protected readonly eliminacion = signal<EliminacionPendiente | null>(null);
+  protected readonly pedidoEnEdicion = signal<string | null>(null);
+  private detallesEnEdicion: DetallePedidoDto[] = [];
   protected readonly filtro = signal<FiltroPedidos>('todos');
 
   protected readonly filtros: { valor: FiltroPedidos; etiqueta: string }[] = [
@@ -78,6 +89,22 @@ export class AdminComponent {
     pedidoId: ['', [Validators.required]],
     repartidorId: ['', [Validators.required]],
     fechaEntregaEstimada: [''],
+  });
+
+  protected readonly tiposPaquete = [
+    { valor: 'DOCUMENTO', etiqueta: 'Documento' },
+    { valor: 'CAJA', etiqueta: 'Caja' },
+    { valor: 'FRAGIL', etiqueta: 'Frágil' },
+  ];
+
+  protected readonly edicionForm = this.fb.nonNullable.group({
+    direccionOrigen: ['', [Validators.required, Validators.minLength(5)]],
+    direccionDestino: ['', [Validators.required, Validators.minLength(5)]],
+    pesoKg: [1, [Validators.required, Validators.min(0.1)]],
+    alturaCm: [10, [Validators.required, Validators.min(1)]],
+    anchoCm: [10, [Validators.required, Validators.min(1)]],
+    largoCm: [10, [Validators.required, Validators.min(1)]],
+    tipoPaquete: ['CAJA', [Validators.required]],
   });
 
   protected readonly referencia = referenciaCorta;
@@ -119,6 +146,146 @@ export class AdminComponent {
     }
 
     return this.usuarios().find((usuario) => usuario.id === repartidorId)?.nombre ?? referenciaCorta(repartidorId);
+  }
+
+  puedeEditar(pedido: PedidoResponseDto): boolean {
+    return pedido.estado === 'CREADO';
+  }
+
+  puedeEliminarPedido(pedido: PedidoResponseDto): boolean {
+    return pedido.estado === 'CREADO' || pedido.estado === 'CANCELADO';
+  }
+
+  puedeEliminarEnvio(pedido: PedidoResponseDto): boolean {
+    const estado = this.envios()[pedido.id]?.estadoEnvio;
+
+    return estado === 'PENDIENTE' || estado === 'FALLIDO';
+  }
+
+  pedirEliminarPedido(pedido: PedidoResponseDto): void {
+    this.pedirEliminacion({ tipo: 'pedido', id: pedido.id, descripcion: `el pedido ${referenciaCorta(pedido.id)}` });
+  }
+
+  pedirEliminarEnvio(pedido: PedidoResponseDto): void {
+    const envio = this.envios()[pedido.id];
+
+    if (envio) {
+      this.pedirEliminacion({
+        tipo: 'envio',
+        id: envio.id,
+        descripcion: `el envío ${referenciaCorta(envio.id)} del pedido ${referenciaCorta(pedido.id)}`,
+      });
+    }
+  }
+
+  pedirEliminarUsuario(usuario: UsuarioDto): void {
+    this.pedirEliminacion({ tipo: 'usuario', id: usuario.id, descripcion: `al usuario ${usuario.nombre}` });
+  }
+
+  cancelarEliminacion(): void {
+    this.eliminacion.set(null);
+  }
+
+  async confirmarEliminacion(): Promise<void> {
+    const pendiente = this.eliminacion();
+
+    if (!pendiente || this.saving()) {
+      return;
+    }
+
+    this.saving.set(true);
+    this.error.set('');
+    this.feedback.set('');
+
+    try {
+      await firstValueFrom(this.eliminar(pendiente));
+      this.feedback.set(`Se eliminó ${pendiente.descripcion}.`);
+    } catch (causa) {
+      this.error.set(this.mensajeDeFalloAlEliminar(causa));
+    }
+
+    this.eliminacion.set(null);
+
+    try {
+      await this.cargarDatos();
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  async editarPedido(pedido: PedidoResponseDto): Promise<void> {
+    if (this.saving()) {
+      return;
+    }
+
+    this.error.set('');
+    this.feedback.set('');
+
+    try {
+      const { pedido: detalle } = await firstValueFrom(this.bff.obtenerPedido(pedido.id));
+      this.detallesEnEdicion = detalle.detalles.map((item) => ({
+        descripcion: item.descripcion,
+        cantidad: item.cantidad,
+        valorDeclarado: item.valorDeclarado,
+      }));
+      this.edicionForm.reset({
+        direccionOrigen: detalle.direccionOrigen,
+        direccionDestino: detalle.direccionDestino,
+        pesoKg: detalle.paquete.pesoKg,
+        alturaCm: detalle.paquete.alturaCm,
+        anchoCm: detalle.paquete.anchoCm,
+        largoCm: detalle.paquete.largoCm,
+        tipoPaquete: detalle.paquete.tipo,
+      });
+      this.pedidoEnEdicion.set(pedido.id);
+    } catch {
+      this.error.set('No pudimos cargar el pedido para editarlo. Intenta nuevamente.');
+    }
+  }
+
+  cancelarEdicion(): void {
+    this.pedidoEnEdicion.set(null);
+  }
+
+  async guardarEdicion(): Promise<void> {
+    const id = this.pedidoEnEdicion();
+
+    if (!id || this.edicionForm.invalid || this.saving()) {
+      this.edicionForm.markAllAsTouched();
+      return;
+    }
+
+    this.saving.set(true);
+    this.error.set('');
+    this.feedback.set('');
+
+    const raw = this.edicionForm.getRawValue();
+    const request: CrearPedidoRequest = {
+      direccionOrigen: raw.direccionOrigen,
+      direccionDestino: raw.direccionDestino,
+      detalles: this.detallesEnEdicion,
+      paquete: {
+        pesoKg: raw.pesoKg,
+        alturaCm: raw.alturaCm,
+        anchoCm: raw.anchoCm,
+        largoCm: raw.largoCm,
+        tipo: raw.tipoPaquete as CrearPedidoRequest['paquete']['tipo'],
+      },
+    };
+
+    try {
+      await firstValueFrom(this.bff.actualizarPedido(id, request));
+      this.feedback.set(`Pedido ${referenciaCorta(id)} actualizado.`);
+      this.pedidoEnEdicion.set(null);
+    } catch (causa) {
+      this.error.set(this.mensajeDeFalloAlEditar(causa));
+    }
+
+    try {
+      await this.cargarDatos();
+    } finally {
+      this.saving.set(false);
+    }
   }
 
   seleccionarFiltro(valor: string): void {
@@ -192,6 +359,47 @@ export class AdminComponent {
       if (!this.destruido) {
         this.loading.set(false);
       }
+    }
+  }
+
+  private pedirEliminacion(pendiente: EliminacionPendiente): void {
+    this.feedback.set('');
+    this.error.set('');
+    this.eliminacion.set(pendiente);
+  }
+
+  private eliminar(pendiente: EliminacionPendiente): Observable<void> {
+    switch (pendiente.tipo) {
+      case 'pedido':
+        return this.bff.eliminarPedido(pendiente.id);
+      case 'envio':
+        return this.bff.eliminarEnvio(pendiente.id);
+      case 'usuario':
+        return this.bff.eliminarUsuario(pendiente.id);
+    }
+  }
+
+  private mensajeDeFalloAlEliminar(causa: unknown): string {
+    switch (codigoDeError(causa)) {
+      case 'CONFLICTO':
+        return 'No se puede eliminar en el estado actual o se trata de tu propio usuario. Actualizamos la información.';
+      case 'ENVIO_NO_ELIMINABLE':
+        return 'Solo se puede eliminar un envío pendiente o fallido. Actualizamos la información.';
+      case 'NO_ENCONTRADO':
+        return 'Ese registro ya no existe. Actualizamos la información.';
+      default:
+        return 'No pudimos completar la eliminación. Intenta nuevamente.';
+    }
+  }
+
+  private mensajeDeFalloAlEditar(causa: unknown): string {
+    switch (codigoDeError(causa)) {
+      case 'CONFLICTO':
+        return 'El pedido ya no está en estado Creado, por eso no se puede editar.';
+      case 'NO_ENCONTRADO':
+        return 'Ese pedido ya no existe. Actualizamos la información.';
+      default:
+        return 'No pudimos guardar los cambios. Revisa los datos e intenta nuevamente.';
     }
   }
 

@@ -16,6 +16,16 @@
   @if (error()) {
     <p class="notice notice-error" role="alert">{{ error() }}</p>
   }
+
+  @if (eliminacionPendiente(); as pendiente) {
+    <div class="notice notice-error" role="alert">
+      <p>¿Eliminar {{ pendiente.descripcion }}? Esta acción no se puede deshacer.</p>
+      <div class="toolbar">
+        <button id="confirmar-eliminacion" type="button" class="danger-button" (click)="confirmarEliminacion()" [disabled]="ocupado()">Confirmar eliminación</button>
+        <button type="button" class="secondary-button" (click)="cancelarEliminacion()" [disabled]="ocupado()">Cancelar</button>
+      </div>
+    </div>
+  }
 </section>
 
 <section class="page-grid">
@@ -38,7 +48,7 @@
 
       <div class="toolbar form-span-2">
         <button type="submit" class="primary-button" [disabled]="ocupado()">Buscar</button>
-        <button type="button" class="secondary-button" (click)="eliminarCola()" [disabled]="ocupado()">Eliminar cola</button>
+        <button type="button" class="secondary-button" (click)="pedirEliminarCola()" [disabled]="ocupado()">Eliminar cola</button>
       </div>
     </form>
 
@@ -139,7 +149,7 @@
       </div>
     </div>
 
-    <form id="form-eliminar-exchange" class="form-grid" [formGroup]="eliminarExchangeForm" (ngSubmit)="eliminarExchange()">
+    <form id="form-eliminar-exchange" class="form-grid" [formGroup]="eliminarExchangeForm" (ngSubmit)="pedirEliminarExchange()">
       <label class="form-field form-span-2">
         <span class="field-label">Nombre</span>
         <input id="exchange-eliminar-nombre" class="input mono" type="text" formControlName="nombre" />
@@ -195,7 +205,7 @@
 
       <div class="toolbar form-span-2">
         <button type="submit" class="primary-button" [disabled]="ocupado()">Crear binding</button>
-        <button id="binding-eliminar" type="button" class="secondary-button" (click)="eliminarBinding()" [disabled]="ocupado()">
+        <button id="binding-eliminar" type="button" class="secondary-button" (click)="pedirEliminarBinding()" [disabled]="ocupado()">
           Eliminar binding
         </button>
       </div>

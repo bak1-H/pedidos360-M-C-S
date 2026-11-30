@@ -28,7 +28,7 @@ public class EnviosClient {
             new ParameterizedTypeReference<>() {
             };
 
-    private static final Set<String> CODIGOS_CONOCIDOS = Set.of("ENVIO_DUPLICADO", "TRANSICION_INVALIDA");
+    private static final Set<String> CODIGOS_CONOCIDOS = Set.of("ENVIO_DUPLICADO", "TRANSICION_INVALIDA", "ENVIO_NO_ELIMINABLE");
 
     private final WebClient enviosWebClient;
 
@@ -80,6 +80,14 @@ public class EnviosClient {
                 .block();
     }
 
+    public void eliminar(UUID id, IdentidadInterna identidad) {
+        enviar(enviosWebClient.delete()
+                .uri("/internal/envios/{id}", id)
+                .headers(identidad::aplicar))
+                .toBodilessEntity()
+                .block();
+    }
+
     private Optional<EnvioResponseDto> buscarOpcional(WebClient.RequestHeadersSpec<?> solicitud) {
         try {
             return Optional.ofNullable(enviar(solicitud).bodyToMono(EnvioResponseDto.class).block());
@@ -117,6 +125,7 @@ public class EnviosClient {
         return switch (codigo) {
             case "ENVIO_DUPLICADO" -> "Ya existe un envío para el pedido indicado";
             case "TRANSICION_INVALIDA" -> "El envío no admite ese cambio de estado";
+            case "ENVIO_NO_ELIMINABLE" -> "Solo se puede eliminar un envío PENDIENTE o FALLIDO";
             case "NO_ENCONTRADO" -> "No se encontró el recurso solicitado";
             case "CONFLICTO" -> "La operación entra en conflicto con el estado actual";
             default -> "La solicitud no es válida";

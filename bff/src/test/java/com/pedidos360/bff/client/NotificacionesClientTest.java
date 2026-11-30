@@ -69,4 +69,28 @@ class NotificacionesClientTest {
 
         assertThatThrownBy(client::resumir).isInstanceOf(WebClientResponseException.class);
     }
+
+    @Test
+    void eliminaPorIdConElMetodoDelete() {
+        AtomicReference<ClientRequest> capturada = new AtomicReference<>();
+        NotificacionesClient client = clienteQueResponde(HttpStatus.NO_CONTENT, "", capturada);
+        java.util.UUID id = java.util.UUID.randomUUID();
+
+        client.eliminar(id);
+
+        assertThat(capturada.get().method().name()).isEqualTo("DELETE");
+        assertThat(capturada.get().url().getPath()).isEqualTo("/internal/notificaciones/" + id);
+    }
+
+    @Test
+    void eliminarPropagaElEstadoYElMensajeDeUn404() {
+        NotificacionesClient client = clienteQueResponde(HttpStatus.NOT_FOUND,
+                "{\"message\":\"Notificación no encontrada\"}", new AtomicReference<>());
+
+        assertThatThrownBy(() -> client.eliminar(java.util.UUID.randomUUID()))
+                .isInstanceOfSatisfying(NotificacionesRechazoException.class, ex -> {
+                    assertThat(ex.getStatus()).isEqualTo(404);
+                    assertThat(ex.getMessage()).isEqualTo("Notificación no encontrada");
+                });
+    }
 }

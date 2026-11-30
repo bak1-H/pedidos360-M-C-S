@@ -12,6 +12,11 @@ import { RabbitAdminService } from './rabbit-admin.service';
 
 const MENSAJE_NOMBRE = 'Solo admite letras, números, punto, guion y guion bajo (máximo 255).';
 
+interface EliminacionPendiente {
+  descripcion: string;
+  ejecutar: () => Promise<void>;
+}
+
 const vacioAIndefinido = (valor: string): string | undefined => valor.trim() || undefined;
 
 @Component({
@@ -32,6 +37,7 @@ export class RabbitAdminComponent {
   protected readonly exito = signal('');
   protected readonly error = signal('');
   protected readonly colaEncontrada = signal<ColaInfoResponse | null>(null);
+  protected readonly eliminacionPendiente = signal<EliminacionPendiente | null>(null);
 
   private readonly nombreObligatorio = [Validators.required, Validators.pattern(PATRON_NOMBRE_RABBIT)];
 
@@ -74,6 +80,51 @@ export class RabbitAdminComponent {
       this.colaEncontrada.set(cola);
       return '';
     });
+  }
+
+  protected pedirEliminarCola(): void {
+    const { nombre } = this.buscarColaForm.getRawValue();
+
+    this.pedirConfirmacion(this.buscarColaForm, `la cola ${nombre}`, () => this.eliminarCola());
+  }
+
+  protected pedirEliminarExchange(): void {
+    const { nombre } = this.eliminarExchangeForm.getRawValue();
+
+    this.pedirConfirmacion(this.eliminarExchangeForm, `el exchange ${nombre}`, () => this.eliminarExchange());
+  }
+
+  protected pedirEliminarBinding(): void {
+    const { exchange, destino } = this.bindingForm.getRawValue();
+
+    this.pedirConfirmacion(this.bindingForm, `el binding de ${exchange} hacia ${destino}`, () =>
+      this.eliminarBinding(),
+    );
+  }
+
+  protected cancelarEliminacion(): void {
+    this.eliminacionPendiente.set(null);
+  }
+
+  protected async confirmarEliminacion(): Promise<void> {
+    const pendiente = this.eliminacionPendiente();
+    this.eliminacionPendiente.set(null);
+
+    if (pendiente) {
+      await pendiente.ejecutar();
+    }
+  }
+
+  private pedirConfirmacion(formulario: FormGroup, descripcion: string, ejecutar: () => Promise<void>): void {
+    this.exito.set('');
+    this.error.set('');
+
+    if (formulario.invalid) {
+      formulario.markAllAsTouched();
+      return;
+    }
+
+    this.eliminacionPendiente.set({ descripcion, ejecutar });
   }
 
   protected eliminarCola(): Promise<void> {

@@ -91,6 +91,14 @@ public class GlobalExceptionHandler {
                 .body(ErrorResponse.de(404, "NO_ENCONTRADO", ex.getMessage(), request.getRequestURI()));
     }
 
+    @ExceptionHandler(ConflictoException.class)
+    public ResponseEntity<ErrorResponse> conflicto(ConflictoException ex, HttpServletRequest request) {
+
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(ErrorResponse.de(409, "CONFLICTO", ex.getMessage(), request.getRequestURI()));
+    }
+
     @ExceptionHandler(AccesoNoAutorizadoException.class)
     public ResponseEntity<ErrorResponse> accesoNoAutorizado(
             AccesoNoAutorizadoException ex, HttpServletRequest request) {
