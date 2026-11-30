@@ -73,8 +73,6 @@ fi
 mkdir -p /opt/pedidos360
 if [ ! -f /opt/pedidos360/.env ]; then
   cat > /opt/pedidos360/.env <<ENV
-POSTGRES_USER=pedidos360
-POSTGRES_PASSWORD=\$(openssl rand -hex 16)
 RABBITMQ_USER=pedidos360
 RABBITMQ_PASSWORD=\$(openssl rand -hex 16)
 INTERNAL_TOKEN=\$(openssl rand -hex 24)
@@ -96,9 +94,67 @@ EOF
     --query 'Instances[0].InstanceId' --output text)
   rm -f "$USER_DATA"
 fi
+if [ "$($AWS ec2 describe-instances --instance-ids "$INSTANCE_ID" --query 'Reservations[0].Instances[0].State.Name' --output text)" = "stopped" ]; then
+  $AWS ec2 start-instances --instance-ids "$INSTANCE_ID" >/dev/null
+fi
 $AWS ec2 wait instance-running --instance-ids "$INSTANCE_ID"
 $AWS ec2 associate-address --instance-id "$INSTANCE_ID" --allocation-id "$ALLOC_ID" >/dev/null
 echo "Instancia: $INSTANCE_ID"
+
+DB_ID="${PROJECT}-db"
+DB_SG_ID=$($AWS ec2 describe-security-groups --filters "Name=group-name,Values=${PROJECT}-db-sg" "Name=vpc-id,Values=$VPC_ID" \
+  --query 'SecurityGroups[0].GroupId' --output text)
+if none "$DB_SG_ID"; then
+  DB_SG_ID=$($AWS ec2 create-security-group --group-name "${PROJECT}-db-sg" --description "Pedidos360 RDS" \
+    --vpc-id "$VPC_ID" --tag-specifications "$(tags security-group)" --query GroupId --output text)
+  $AWS ec2 authorize-security-group-ingress --group-id "$DB_SG_ID" --protocol tcp --port 5432 \
+    --source-group "$SG_ID" >/dev/null
+fi
+ssm_run() {
+  local params command_id
+  params=$(mktemp)
+  printf '%s' "$1" > "$params"
+  command_id=$($AWS ssm send-command --instance-ids "$INSTANCE_ID" --document-name AWS-RunShellScript \
+    --parameters "file://$(cygpath -w "$params" 2>/dev/null || echo "$params")" --query Command.CommandId --output text)
+  rm -f "$params"
+  $AWS ssm wait command-executed --command-id "$command_id" --instance-id "$INSTANCE_ID"
+  $AWS ssm get-command-invocation --command-id "$command_id" --instance-id "$INSTANCE_ID" \
+    --query StandardOutputContent --output text
+}
+
+DB_PASSWORD=""
+if ! $AWS rds describe-db-instances --db-instance-identifier "$DB_ID" >/dev/null 2>&1; then
+  DB_PASSWORD=$(openssl rand -hex 16)
+  $AWS rds create-db-instance --db-instance-identifier "$DB_ID" \
+    --engine postgres --db-instance-class db.t3.micro --allocated-storage 20 --storage-type gp3 \
+    --db-name pedidos360 --master-username pedidos360 --master-user-password "$DB_PASSWORD" \
+    --vpc-security-group-ids "$DB_SG_ID" --no-publicly-accessible --no-multi-az --storage-encrypted \
+    --backup-retention-period 0 --tags "Key=Project,Value=$PROJECT" >/dev/null
+  echo "Creando RDS $DB_ID (5-10 min)..."
+fi
+$AWS rds wait db-instance-available --db-instance-identifier "$DB_ID"
+DB_HOST=$($AWS rds describe-db-instances --db-instance-identifier "$DB_ID" \
+  --query 'DBInstances[0].Endpoint.Address' --output text)
+until [ "$($AWS ssm describe-instance-information --filters "Key=InstanceIds,Values=$INSTANCE_ID" \
+  --query 'InstanceInformationList[0].PingStatus' --output text)" = "Online" ]; do sleep 10; done
+
+ENV_FILE=/opt/pedidos360/.env
+if [ -z "$(ssm_run "{\"commands\":[\"grep -s '^DB_URL=' $ENV_FILE || true\"]}" | tr -d '[:space:]')" ]; then
+  if [ -z "$DB_PASSWORD" ]; then
+    DB_PASSWORD=$(openssl rand -hex 16)
+    $AWS rds modify-db-instance --db-instance-identifier "$DB_ID" \
+      --master-user-password "$DB_PASSWORD" --apply-immediately >/dev/null
+    sleep 30
+    $AWS rds wait db-instance-available --db-instance-identifier "$DB_ID"
+  fi
+  ssm_run "{\"commands\":[
+    \"sed -i '/^DB_/d;/^POSTGRES_/d' $ENV_FILE\",
+    \"echo DB_URL=jdbc:postgresql://${DB_HOST}:5432/pedidos360 >> $ENV_FILE\",
+    \"echo DB_USERNAME=pedidos360 >> $ENV_FILE\",
+    \"echo DB_PASSWORD=${DB_PASSWORD} >> $ENV_FILE\"
+  ]}" >/dev/null
+fi
+echo "RDS: $DB_HOST"
 
 API_ID=$($AWS apigatewayv2 get-apis --query "Items[?Name=='${PROJECT}-api'].ApiId | [0]" --output text)
 if none "$API_ID"; then
