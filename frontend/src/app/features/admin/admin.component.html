@@ -1,242 +1,221 @@
-<section class="section-frame">
-  <div class="section-head">
-    <div class="stack">
-      <p class="eyebrow">Administración</p>
-      <h2 class="page-title">Gestión de la operación</h2>
-      <p class="page-copy">Asigna repartidores a los pedidos y revisa el estado general del despacho.</p>
-    </div>
+<div class="despacho">
+  <header class="cabecera">
+    <h1 class="titular">{{ titular() }}</h1>
+    <button type="button" class="btn btn--linea" (click)="cargarDatos()" [disabled]="loading()">
+      {{ loading() ? 'Actualizando…' : 'Actualizar' }}
+    </button>
+  </header>
 
-    <div class="toolbar">
-      <button type="button" class="secondary-button" (click)="cargarDatos()" [disabled]="loading()">
-        {{ loading() ? 'Actualizando…' : 'Actualizar' }}
-      </button>
-    </div>
-  </div>
+  @if (feedback()) {
+    <p class="notice notice-success" role="status">{{ feedback() }}</p>
+  }
 
-  <div class="metric-grid">
-    <article class="metric">
-      <span class="metric-label">Pedidos</span>
-      <strong>{{ pedidos().length }}</strong>
-      <small>registrados</small>
-    </article>
-    <article class="metric highlight">
-      <span class="metric-label">Por despachar</span>
-      <strong>{{ pedidosAsignables().length }}</strong>
-      <small>esperan repartidor</small>
-    </article>
-    <article class="metric">
-      <span class="metric-label">Fallidos</span>
-      <strong>{{ fallidos() }}</strong>
-      <small>entrega fallida</small>
-    </article>
-    <article class="metric">
-      <span class="metric-label">Repartidores</span>
-      <strong>{{ repartidores().length }}</strong>
-      <small>disponibles</small>
-    </article>
-  </div>
-</section>
+  @if (error()) {
+    <p class="notice notice-error" role="alert">{{ error() }}</p>
+  }
 
-<section class="page-grid">
-  <article class="page-card">
-    <div class="section-head compact">
-      <div class="stack">
-        <p class="eyebrow">Asignar envío</p>
-        <h3>Entrega un pedido a un repartidor</h3>
+  @if (errorCarga()) {
+    <p class="notice notice-error" role="alert">{{ errorCarga() }}</p>
+  }
+
+  <section aria-labelledby="rutas-titulo">
+    <h2 id="rutas-titulo" class="seccion-titulo">Rutas por repartidor</h2>
+    @if (rutas().length) {
+      <div class="rutas-scroll" tabindex="0" role="region" aria-label="Rutas desplazables">
+        <ul class="rutas-lista">
+          @for (ruta of rutas(); track ruta.id) {
+            <li class="ruta-fila">
+              <span class="ruta-nombre">{{ ruta.nombre }}</span>
+              @if (ruta.paradas.length) {
+                <ol class="ruta">
+                  @for (parada of ruta.paradas; track parada.id) {
+                    <li [class]="'parada ' + parada.clase">
+                      <span class="parada__punto"></span>
+                      <span class="visually-hidden">{{ parada.referencia }}, {{ parada.estado }}</span>
+                    </li>
+                  }
+                </ol>
+              } @else {
+                <span class="ruta-vacia" aria-hidden="true"></span>
+              }
+              <span class="ruta-resumen" [class.ruta-resumen--fallo]="ruta.conFallos">{{ ruta.resumen }}</span>
+            </li>
+          }
+        </ul>
       </div>
-    </div>
+    } @else if (!loading()) {
+      <p class="panel-note">Todavía no hay usuarios con rol repartidor. Puedes crearlos en el módulo Usuarios.</p>
+    }
+  </section>
 
-    <form class="form-grid" [formGroup]="envioForm" (ngSubmit)="crearEnvio()">
-      <label class="form-field form-span-2">
-        <span class="field-label">Pedido</span>
-        <select class="select" formControlName="pedidoId">
-          <option value="">Selecciona un pedido</option>
+  <div class="doble">
+    <section class="esperan" aria-labelledby="esperan-titulo">
+      <h2 id="esperan-titulo" class="seccion-titulo">Esperan repartidor</h2>
+
+      <label class="form-field estimada">
+        <span class="field-label">Entrega estimada para la próxima asignación (opcional)</span>
+        <input class="input" type="datetime-local" [formControl]="envioForm.controls.fechaEntregaEstimada" />
+      </label>
+
+      @if (pedidosAsignables().length) {
+        <ul class="lista-filas">
           @for (pedido of pedidosAsignables(); track pedido.id) {
-            <option [value]="pedido.id">{{ etiquetaPedido(pedido) }}</option>
+            <li [attr.data-pedido]="pedido.id">
+              <span class="fila-titulo">
+                {{ referencia(pedido.id) }}: de {{ pedido.direccionOrigen }} a {{ pedido.direccionDestino }}.
+              </span>
+              <label class="elegir">
+                <span>Repartidor</span>
+                <select
+                  class="select"
+                  [value]="seleccion()[pedido.id] ?? ''"
+                  (change)="elegirRepartidor(pedido.id, $any($event.target).value)"
+                >
+                  <option value="">Elige uno</option>
+                  @for (repartidor of repartidores(); track repartidor.id) {
+                    <option [value]="repartidor.id">{{ repartidor.nombre }}</option>
+                  }
+                </select>
+              </label>
+              <button type="button" class="btn btn--primario" (click)="asignarPedido(pedido)" [disabled]="saving() || loading()">
+                {{ saving() ? 'Asignando…' : 'Asignar' }}<span class="visually-hidden"> pedido {{ referencia(pedido.id) }}</span>
+              </button>
+            </li>
           }
-        </select>
-        @if (!loading() && !pedidosAsignables().length) {
-          <small class="panel-note">No hay pedidos disponibles para asignar. Los que ya tienen un envío, incluso fallido, o están cancelados no se listan.</small>
-        }
-      </label>
+        </ul>
+      } @else if (!loading()) {
+        <p class="panel-note">No hay pedidos para asignar. Los que ya tienen un envío, incluso fallido, o están cancelados no se listan.</p>
+      }
+    </section>
 
-      <label class="form-field form-span-2">
-        <span class="field-label">Repartidor</span>
-        <select class="select" formControlName="repartidorId">
-          <option value="">Selecciona un repartidor</option>
-          @for (repartidor of repartidores(); track repartidor.id) {
-            <option [value]="repartidor.id">{{ repartidor.nombre }} · {{ repartidor.email }}</option>
-          }
-        </select>
-        @if (!repartidores().length) {
-          <small class="panel-note">Todavía no hay usuarios con rol repartidor. Puedes crearlos en el módulo Usuarios.</small>
-        }
-      </label>
-
-      <label class="form-field form-span-2">
-        <span class="field-label">Entrega estimada (opcional)</span>
-        <input class="input" type="datetime-local" formControlName="fechaEntregaEstimada" />
-      </label>
-
-      <div class="toolbar form-span-2">
-        <button
-          type="submit"
-          class="primary-button"
-          [disabled]="saving() || loading() || !pedidosAsignables().length || !repartidores().length"
-        >
-          {{ saving() ? 'Asignando…' : 'Asignar envío' }}
-        </button>
-      </div>
-    </form>
-
-    @if (feedback()) {
-      <p class="notice notice-success" role="status">{{ feedback() }}</p>
-    }
-
-    @if (error()) {
-      <p class="notice notice-error" role="alert">{{ error() }}</p>
-    }
-
-    @if (errorCarga()) {
-      <p class="notice notice-error" role="alert">{{ errorCarga() }}</p>
-    }
-  </article>
-</section>
-
-<section class="section-frame">
-  <div class="section-head compact">
-    <div class="stack">
-      <p class="eyebrow">Pedidos</p>
-      <h3>Todos los pedidos</h3>
-    </div>
-    <label class="form-field">
-      <span class="field-label">Mostrar</span>
-      <select class="select" (change)="seleccionarFiltro($any($event.target).value)">
-        @for (opcion of filtros; track opcion.valor) {
-          <option [value]="opcion.valor" [selected]="opcion.valor === filtro()">{{ opcion.etiqueta }}</option>
-        }
-      </select>
-    </label>
+    <aside class="mensajeria" aria-labelledby="mensajeria-titulo">
+      <h2 id="mensajeria-titulo">Mensajería</h2>
+      <p>
+        Revisa las colas de eventos en <a routerLink="/rabbit">RabbitMQ</a> y los temas del flujo de pedidos en
+        <a routerLink="/kafka">Kafka</a>.
+      </p>
+    </aside>
   </div>
 
-  @if (eliminacion(); as pendiente) {
-    <div class="notice notice-error" role="alert">
-      <p>¿Eliminar {{ pendiente.descripcion }}? Esta acción no se puede deshacer.</p>
-      <div class="toolbar">
-        <button type="button" class="danger-button" (click)="confirmarEliminacion()" [disabled]="saving()">Confirmar eliminación</button>
-        <button type="button" class="secondary-button" (click)="cancelarEliminacion()" [disabled]="saving()">Cancelar</button>
-      </div>
-    </div>
-  }
-
-  @if (pedidoEnEdicion()) {
-    <form class="form-grid page-card-soft" [formGroup]="edicionForm" (ngSubmit)="guardarEdicion()">
-      <h4 class="form-span-2">Editar pedido {{ referencia(pedidoEnEdicion()) }}</h4>
-
+  <section aria-labelledby="pedidos-titulo">
+    <div class="pedidos-cabecera">
+      <h2 id="pedidos-titulo" class="seccion-titulo">Todos los pedidos</h2>
       <label class="form-field">
-        <span class="field-label">Origen</span>
-        <input class="input" type="text" formControlName="direccionOrigen" />
-      </label>
-
-      <label class="form-field">
-        <span class="field-label">Destino</span>
-        <input class="input" type="text" formControlName="direccionDestino" />
-      </label>
-
-      <label class="form-field">
-        <span class="field-label">Peso (kg)</span>
-        <input class="input" type="number" step="0.1" formControlName="pesoKg" />
-      </label>
-
-      <label class="form-field">
-        <span class="field-label">Tipo de paquete</span>
-        <select class="select" formControlName="tipoPaquete">
-          @for (tipo of tiposPaquete; track tipo.valor) {
-            <option [value]="tipo.valor">{{ tipo.etiqueta }}</option>
+        <span class="field-label">Mostrar</span>
+        <select class="select" (change)="seleccionarFiltro($any($event.target).value)">
+          @for (opcion of filtros; track opcion.valor) {
+            <option [value]="opcion.valor" [selected]="opcion.valor === filtro()">{{ opcion.etiqueta }}</option>
           }
         </select>
       </label>
+    </div>
 
-      <label class="form-field">
-        <span class="field-label">Alto (cm)</span>
-        <input class="input" type="number" formControlName="alturaCm" />
-      </label>
-
-      <label class="form-field">
-        <span class="field-label">Ancho (cm)</span>
-        <input class="input" type="number" formControlName="anchoCm" />
-      </label>
-
-      <label class="form-field">
-        <span class="field-label">Largo (cm)</span>
-        <input class="input" type="number" formControlName="largoCm" />
-      </label>
-
-      <div class="toolbar form-span-2">
-        <button type="submit" class="primary-button" [disabled]="saving()">Guardar cambios</button>
-        <button type="button" class="secondary-button" (click)="cancelarEdicion()" [disabled]="saving()">Cancelar</button>
+    @if (eliminacion(); as pendiente) {
+      <div class="notice notice-error" role="alert">
+        <p>¿Eliminar {{ pendiente.descripcion }}? Esta acción no se puede deshacer.</p>
+        <div class="toolbar">
+          <button type="button" class="btn" (click)="confirmarEliminacion()" [disabled]="saving()">Confirmar eliminación</button>
+          <button type="button" class="btn btn--linea" (click)="cancelarEliminacion()" [disabled]="saving()">Cancelar</button>
+        </div>
       </div>
-    </form>
-  }
+    }
 
-  @if (loading() && !pedidos().length) {
-    <div class="empty-state">Cargando pedidos…</div>
-  } @else if (pedidosFiltrados().length) {
-    <div class="table-wrap" tabindex="0" role="region" aria-label="Tabla de datos desplazable">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Pedido</th>
-            <th>Estado</th>
-            <th>Repartidor</th>
-            <th>Origen</th>
-            <th>Destino</th>
-            <th>Creado</th>
-            <th><span class="visually-hidden">Acciones</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (pedido of pedidosFiltrados(); track pedido.id) {
-            <tr>
-              <td>{{ referencia(pedido.id) }}</td>
-              <td><span [class]="'badge ' + claseBadge(estadoDe(pedido))">{{ estadoLegible(estadoDe(pedido)) }}</span></td>
-              <td>{{ repartidorDe(pedido) }}</td>
-              <td>{{ pedido.direccionOrigen }}</td>
-              <td>{{ pedido.direccionDestino }}</td>
-              <td>{{ fecha(pedido.fechaCreacion) }}</td>
-              <td>
-                <div class="toolbar">
-                  @if (puedeEditar(pedido)) {
-                    <button type="button" class="inline-button" (click)="editarPedido(pedido)" [disabled]="saving()">
-                      Editar<span class="visually-hidden"> pedido {{ referencia(pedido.id) }}</span>
-                    </button>
-                  }
-                  @if (puedeEliminarPedido(pedido)) {
-                    <button type="button" class="inline-button" (click)="pedirEliminarPedido(pedido)" [disabled]="saving()">
-                      Eliminar<span class="visually-hidden"> pedido {{ referencia(pedido.id) }}</span>
-                    </button>
-                  }
-                  @if (puedeEliminarEnvio(pedido)) {
-                    <button type="button" class="inline-button" (click)="pedirEliminarEnvio(pedido)" [disabled]="saving()">
-                      Eliminar envío<span class="visually-hidden"> del pedido {{ referencia(pedido.id) }}</span>
-                    </button>
-                  }
-                </div>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  } @else if (pedidos().length) {
-    <div class="empty-state">
-      <strong>No hay pedidos en esta vista.</strong>
-      <p>Cambia el filtro para ver el resto de los pedidos.</p>
-    </div>
-  } @else {
-    <div class="empty-state">
-      <strong>No hay pedidos registrados.</strong>
-      <p>Cuando un cliente cree su primer pedido, aparecerá aquí listo para asignar.</p>
-    </div>
-  }
-</section>
+    @if (pedidoEnEdicion()) {
+      <form class="form-grid page-card-soft" [formGroup]="edicionForm" (ngSubmit)="guardarEdicion()">
+        <h3 class="form-span-2">Editar pedido {{ referencia(pedidoEnEdicion()) }}</h3>
+
+        <label class="form-field">
+          <span class="field-label">Origen</span>
+          <input class="input" type="text" formControlName="direccionOrigen" />
+        </label>
+
+        <label class="form-field">
+          <span class="field-label">Destino</span>
+          <input class="input" type="text" formControlName="direccionDestino" />
+        </label>
+
+        <label class="form-field">
+          <span class="field-label">Peso (kg)</span>
+          <input class="input" type="number" step="0.1" formControlName="pesoKg" />
+        </label>
+
+        <label class="form-field">
+          <span class="field-label">Tipo de paquete</span>
+          <select class="select" formControlName="tipoPaquete">
+            @for (tipo of tiposPaquete; track tipo.valor) {
+              <option [value]="tipo.valor">{{ tipo.etiqueta }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="form-field">
+          <span class="field-label">Alto (cm)</span>
+          <input class="input" type="number" formControlName="alturaCm" />
+        </label>
+
+        <label class="form-field">
+          <span class="field-label">Ancho (cm)</span>
+          <input class="input" type="number" formControlName="anchoCm" />
+        </label>
+
+        <label class="form-field">
+          <span class="field-label">Largo (cm)</span>
+          <input class="input" type="number" formControlName="largoCm" />
+        </label>
+
+        <div class="toolbar form-span-2">
+          <button type="submit" class="btn btn--primario" [disabled]="saving()">Guardar cambios</button>
+          <button type="button" class="btn btn--linea" (click)="cancelarEdicion()" [disabled]="saving()">Cancelar</button>
+        </div>
+      </form>
+    }
+
+    @if (loading() && !pedidos().length) {
+      <div class="empty-state">Cargando pedidos…</div>
+    } @else if (pedidosFiltrados().length) {
+      <ul class="lista-filas pedidos-lista">
+        @for (pedido of pedidosFiltrados(); track pedido.id) {
+          <li>
+            <span class="fila-titulo">
+              {{ referencia(pedido.id) }}: de {{ pedido.direccionOrigen }} a {{ pedido.direccionDestino }}.
+              <span class="fila-meta">
+                Repartidor: {{ repartidorDe(pedido) }}.
+                @if (pedido.fechaCreacion) {
+                  Ingresó el {{ fecha(pedido.fechaCreacion) }}.
+                }
+              </span>
+            </span>
+            <span [class]="'fila-estado ' + claseFila(estadoDe(pedido))">{{ estadoLegible(estadoDe(pedido)) }}</span>
+            <div class="toolbar">
+              @if (puedeEditar(pedido)) {
+                <button type="button" class="btn btn--linea" (click)="editarPedido(pedido)" [disabled]="saving()">
+                  Editar<span class="visually-hidden"> pedido {{ referencia(pedido.id) }}</span>
+                </button>
+              }
+              @if (puedeEliminarPedido(pedido)) {
+                <button type="button" class="btn btn--linea" (click)="pedirEliminarPedido(pedido)" [disabled]="saving()">
+                  Eliminar<span class="visually-hidden"> pedido {{ referencia(pedido.id) }}</span>
+                </button>
+              }
+              @if (puedeEliminarEnvio(pedido)) {
+                <button type="button" class="btn btn--linea" (click)="pedirEliminarEnvio(pedido)" [disabled]="saving()">
+                  Eliminar envío<span class="visually-hidden"> del pedido {{ referencia(pedido.id) }}</span>
+                </button>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    } @else if (pedidos().length) {
+      <div class="empty-state">
+        <strong>No hay pedidos en esta vista.</strong>
+        <p>Cambia el filtro para ver el resto de los pedidos.</p>
+      </div>
+    } @else {
+      <div class="empty-state">
+        <strong>No hay pedidos registrados.</strong>
+        <p>Cuando un cliente cree su primer pedido, aparecerá aquí listo para asignar.</p>
+      </div>
+    }
+  </section>
+</div>

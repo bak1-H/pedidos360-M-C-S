@@ -1,0 +1,101 @@
+:host {
+  display: block;
+}
+
+.repartidor {
+  display: flex;
+  flex-direction: column;
+  max-width: 640px;
+  margin: 0 auto;
+  padding-bottom: 12rem;
+}
+
+.repartidor__avisos:empty {
+  display: none;
+}
+
+.parada-actual {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px 22px;
+  background: var(--accent);
+  color: #fff;
+}
+
+.parada-actual--cierre {
+  background: var(--ok);
+}
+
+.parada-actual__numero {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.parada-actual__direccion {
+  margin: 0;
+  font-size: clamp(2rem, 11vw, 3.5rem);
+  line-height: 0.95;
+  font-weight: 900;
+  font-stretch: 125%;
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+}
+
+.parada-actual__detalle {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 300;
+  line-height: 1.35;
+}
+
+.repartidor__cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 22px 20px 0;
+}
+
+.repartidor__titulo {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 800;
+  font-stretch: 125%;
+  letter-spacing: -0.03em;
+}
+
+.repartidor__actualizar {
+  align-self: flex-start;
+}
+
+.acciones {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 16px 20px calc(22px + env(safe-area-inset-bottom));
+  border-top: 3px solid var(--ink);
+  background: var(--sheet);
+}
+
+.acciones__principal {
+  min-height: 64px;
+  font-size: 1.25rem;
+}
+
+.acciones__motivo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.acciones__motivo textarea {
+  resize: none;
+}

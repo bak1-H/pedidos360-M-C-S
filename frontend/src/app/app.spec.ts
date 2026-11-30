@@ -36,7 +36,7 @@ describe('App', () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
-    const logo = compiled.querySelector('.nav-brand svg[role="img"]');
-    expect(logo?.getAttribute('aria-label')).toBe('Pedidos360');
+    const brand = compiled.querySelector('.nav-brand');
+    expect(brand?.textContent?.trim()).toBe('Pedidos360');
   });
 });

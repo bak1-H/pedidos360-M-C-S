@@ -1,5 +1,6 @@
 import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { Observable, firstValueFrom } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import {
@@ -16,7 +17,6 @@ import { etiquetaEstado, fechaLegible, referenciaCorta } from '../../shared/refe
 import {
   EnviosPorPedido,
   GrupoEstado,
-  claseEstado,
   enviosDesdeListado,
   esAsignable,
   estadoEfectivo,
@@ -24,6 +24,21 @@ import {
 } from '../../shared/seguimiento';
 
 export type FiltroPedidos = GrupoEstado | 'todos';
+
+export interface ParadaRuta {
+  id: string;
+  referencia: string;
+  estado: string;
+  clase: string;
+}
+
+export interface RutaRepartidor {
+  id: string;
+  nombre: string;
+  paradas: ParadaRuta[];
+  resumen: string;
+  conFallos: boolean;
+}
 
 export interface EliminacionPendiente {
   tipo: 'pedido' | 'envio';
@@ -34,8 +49,9 @@ export interface EliminacionPendiente {
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './admin.component.html',
+  styleUrl: './admin.component.scss',
 })
 export class AdminComponent {
   private readonly auth = inject(AuthService);
@@ -85,6 +101,48 @@ export class AdminComponent {
     );
   });
 
+  protected readonly seleccion = signal<Record<string, string>>({});
+
+  protected readonly titular = computed(() => {
+    const cantidad = this.pedidosAsignables().length;
+
+    if (this.loading() && !this.pedidos().length) {
+      return 'Cargando el despacho';
+    }
+
+    if (cantidad === 0) {
+      return 'Todo está asignado';
+    }
+
+    return cantidad === 1 ? '1 pedido espera repartidor' : `${cantidad} pedidos esperan repartidor`;
+  });
+
+  protected readonly rutas = computed<RutaRepartidor[]>(() => {
+    const fechas = new Map(this.pedidos().map((pedido) => [pedido.id, pedido.fechaCreacion ?? '']));
+    const envios = Object.values(this.envios()).filter((envio) => envio !== null);
+
+    return this.repartidores().map((repartidor) => {
+      const propios = envios
+        .filter((envio) => envio.repartidorId === repartidor.id)
+        .sort((a, b) => (fechas.get(a.pedidoId) ?? '').localeCompare(fechas.get(b.pedidoId) ?? ''));
+      const entregados = propios.filter((envio) => envio.estadoEnvio === 'ENTREGADO').length;
+      const fallidos = propios.filter((envio) => envio.estadoEnvio === 'FALLIDO').length;
+
+      return {
+        id: repartidor.id,
+        nombre: repartidor.nombre,
+        paradas: propios.map((envio) => ({
+          id: envio.id,
+          referencia: referenciaCorta(envio.pedidoId),
+          estado: etiquetaEstado(envio.estadoEnvio),
+          clase: claseParada(envio.estadoEnvio),
+        })),
+        resumen: resumenRuta(propios.length, entregados, fallidos),
+        conFallos: fallidos > 0,
+      };
+    });
+  });
+
   protected readonly envioForm = this.fb.nonNullable.group({
     pedidoId: ['', [Validators.required]],
     repartidorId: ['', [Validators.required]],
@@ -110,7 +168,7 @@ export class AdminComponent {
   protected readonly referencia = referenciaCorta;
   protected readonly fecha = fechaLegible;
   protected readonly estadoLegible = etiquetaEstado;
-  protected readonly claseBadge = claseEstado;
+  protected readonly claseFila = claseFilaEstado;
 
   readonly cargarDatos = cargaEncolada(() => this.cargarUnaVez());
 
@@ -288,8 +346,25 @@ export class AdminComponent {
     this.filtro.set(valor as FiltroPedidos);
   }
 
-  etiquetaPedido(pedido: PedidoResponseDto): string {
-    return `${referenciaCorta(pedido.id)} · ${pedido.direccionOrigen} → ${pedido.direccionDestino}`;
+  elegirRepartidor(pedidoId: string, repartidorId: string): void {
+    this.seleccion.update((actual) => ({ ...actual, [pedidoId]: repartidorId }));
+  }
+
+  async asignarPedido(pedido: PedidoResponseDto): Promise<void> {
+    const repartidorId = this.seleccion()[pedido.id];
+
+    if (!repartidorId) {
+      this.feedback.set('');
+      this.error.set(`Elige un repartidor para el pedido ${referenciaCorta(pedido.id)}.`);
+      return;
+    }
+
+    this.envioForm.patchValue({ pedidoId: pedido.id, repartidorId });
+    await this.crearEnvio();
+
+    if (!this.error()) {
+      this.seleccion.update(({ [pedido.id]: _, ...resto }) => resto);
+    }
   }
 
   async crearEnvio(): Promise<void> {
@@ -419,4 +494,43 @@ export class AdminComponent {
       this.envioForm.controls.repartidorId.reset('');
     }
   }
+}
+
+function claseParada(estadoEnvio: string): string {
+  switch (estadoEnvio) {
+    case 'ENTREGADO':
+      return 'parada--hecha';
+    case 'EN_TRANSITO':
+      return 'parada--actual';
+    case 'FALLIDO':
+      return 'parada--fallida';
+    default:
+      return 'parada--pendiente';
+  }
+}
+
+function claseFilaEstado(estado: string): string {
+  switch (estado) {
+    case 'ENTREGADO':
+      return 'fila-estado--ok';
+    case 'FALLIDO':
+    case 'CANCELADO':
+      return 'fila-estado--fail';
+    case 'CREADO':
+      return '';
+    default:
+      return 'fila-estado--curso';
+  }
+}
+
+function resumenRuta(total: number, entregados: number, fallidos: number): string {
+  if (total === 0) {
+    return 'Sin ruta asignada';
+  }
+
+  if (fallidos > 0) {
+    return `${fallidos} sin entregar`;
+  }
+
+  return `${entregados} de ${total} ${total === 1 ? 'entregada' : 'entregadas'}`;
 }

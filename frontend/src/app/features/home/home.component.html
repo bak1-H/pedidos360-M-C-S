@@ -1,12 +1,11 @@
 @if (!autenticado()) {
   <section class="login-panel">
-    <p class="eyebrow">Centro de envíos y trazabilidad</p>
-    <h1 class="login-title">Inicia sesión para operar</h1>
-    <p class="login-copy">
+    <h1 class="titular">Inicia sesión para operar</h1>
+    <p class="frase">
       Entra con tu cuenta corporativa. Según el rol que tengas asignado verás un módulo distinto.
     </p>
 
-    <button type="button" class="primary-button login-cta" (click)="login()">
+    <button type="button" class="btn btn--primario login-cta" (click)="login()">
       Iniciar sesión con Azure AD
     </button>
 
@@ -17,58 +16,34 @@
     </ul>
   </section>
 } @else {
-  <section class="section-frame">
-    <div class="section-head">
-      <div class="stack">
-        <p class="eyebrow">Tu cuenta</p>
-        <h2 class="page-title">Hola, {{ profile()?.nombre ?? 'bienvenido' }}</h2>
-        <p class="page-copy">Estos son los módulos disponibles para tu rol.</p>
-      </div>
-
-      <div class="toolbar">
-        <button type="button" class="secondary-button" (click)="loadProfile()" [disabled]="loadingProfile()">
-          {{ loadingProfile() ? 'Actualizando…' : 'Actualizar' }}
-        </button>
-      </div>
-    </div>
-
-    @if (profile(); as perfil) {
-      <div class="metric-grid">
-        <article class="metric">
-          <span class="metric-label">Nombre</span>
-          <strong>{{ perfil.nombre }}</strong>
-          <small>{{ perfil.email }}</small>
-        </article>
-        <article class="metric highlight">
-          <span class="metric-label">Rol</span>
-          <strong>{{ roles().join(', ') || 'Sin asignar' }}</strong>
-          <small>según tu cuenta corporativa</small>
-        </article>
-        <article class="metric">
-          <span class="metric-label">Módulos</span>
-          <strong>{{ accesosVisibles().length }}</strong>
-          <small>disponibles para ti</small>
-        </article>
-      </div>
-    }
+  <section class="stack">
+    <h1 class="titular">{{ titular() }}</h1>
+    <p class="frase">Hola, {{ profile()?.nombre ?? 'bienvenido' }}.</p>
 
     @if (profileError()) {
-      <p class="notice notice-error" role="alert">{{ profileError() }}</p>
+      <p class="notice notice-error" role="alert">
+        {{ profileError() }}
+        <button type="button" class="btn btn--linea" (click)="loadProfile()" [disabled]="loadingProfile()">
+          {{ loadingProfile() ? 'Cargando…' : 'Reintentar' }}
+        </button>
+      </p>
     }
   </section>
 
-  <section class="card-grid route-grid">
-    @for (acceso of accesosVisibles(); track acceso.path) {
-      <article class="route-card link-card">
-        <p class="eyebrow">{{ acceso.label }}</p>
-        <h3>{{ acceso.descripcion }}</h3>
-        <a class="inline-link" [routerLink]="acceso.path">Entrar</a>
-      </article>
-    } @empty {
-      <div class="empty-state">
-        <strong>Tu cuenta todavía no tiene un rol asignado.</strong>
-        <p>Pide a un administrador que te asigne el rol de cliente, repartidor o administrador.</p>
-      </div>
-    }
+  <section aria-labelledby="accesos-titulo">
+    <h2 id="accesos-titulo">Ir a</h2>
+    <ul class="lista-filas">
+      @for (acceso of accesosVisibles(); track acceso.path) {
+        <li>
+          <a class="fila-titulo" [routerLink]="acceso.path">{{ acceso.label }}</a>
+          <span class="fila-estado">{{ acceso.descripcion }}</span>
+        </li>
+      } @empty {
+        <li>
+          <span class="fila-titulo">Tu cuenta todavía no tiene un rol asignado.</span>
+          <span class="fila-estado">Pide a un administrador que te asigne el rol de cliente, repartidor o administrador.</span>
+        </li>
+      }
+    </ul>
   </section>
 }
