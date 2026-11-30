@@ -11,6 +11,13 @@ const pedido = (id: string, estado = 'CREADO'): PedidoResponseDto => ({
   direccionDestino: 'Destino',
 });
 
+const pedidoCompleto = (id: string) =>
+  ({
+    ...pedido(id),
+    detalles: [{ descripcion: 'Caja', cantidad: 1, valorDeclarado: 10 }],
+    paquete: { pesoKg: 1, alturaCm: 10, anchoCm: 10, largoCm: 10, tipo: 'CAJA' },
+  }) as never;
+
 const envio = (pedidoId: string, estadoEnvio: string): EnvioResponseDto => ({
   id: `e-${pedidoId}`,
   pedidoId,
@@ -58,7 +65,7 @@ describe('PedidosComponent cleanup', () => {
 
     fixture.destroy();
     respuestas.forEach((respuesta) => {
-      respuesta.next({ pedido: pedido('x') as never, envio: null });
+      respuesta.next({ pedido: pedidoCompleto('x'), envio: null });
       respuesta.complete();
     });
     await new Promise((resolver) => setTimeout(resolver));
@@ -83,7 +90,7 @@ describe('PedidosComponent', () => {
     obtenerMisPedidos: () => of(lista),
     obtenerPedidos: () => of(lista),
     obtenerEnvios: () => of(Object.values(detalle).filter((valor): valor is EnvioResponseDto => valor !== null)),
-    obtenerPedido: (id: string) => of({ pedido: pedido(id) as never, envio: detalle[id] }),
+    obtenerPedido: (id: string) => of({ pedido: pedidoCompleto(id), envio: detalle[id] }),
   });
 
   it('shows the state of the envio instead of the stale pedido state', async () => {
@@ -120,7 +127,7 @@ describe('PedidosComponent', () => {
 
   it('falls back to the registered pedido state and warns when a lookup could not be verified', async () => {
     const obtenerPedido = (id: string) =>
-      id === 'p2' ? throwError(() => new Error('fallo')) : of({ pedido: pedido(id) as never, envio: detalle[id] });
+      id === 'p2' ? throwError(() => new Error('fallo')) : of({ pedido: pedidoCompleto(id), envio: detalle[id] });
     const raiz = await estabilizar(crear('CLIENTE', { ...bff(), obtenerPedido: obtenerPedido as never }));
     const filas = Array.from(raiz.querySelectorAll('.lista-filas li')).map((fila) => fila.textContent);
 
@@ -132,6 +139,7 @@ describe('PedidosComponent', () => {
     const obtenerMisPedidos = vi.fn(() => of(lista));
     const fixture = crear('CLIENTE', { ...bff(), obtenerMisPedidos });
     await estabilizar(fixture);
+    await fixture.componentInstance.cargarPedidos();
     obtenerMisPedidos.mockClear();
 
     await Promise.all([
@@ -153,7 +161,7 @@ describe('PedidosComponent', () => {
   });
 
   it('ignores a second detail request while one is loading', async () => {
-    const obtenerPedido = vi.fn((id: string) => of({ pedido: pedido(id) as never, envio: detalle[id] }));
+    const obtenerPedido = vi.fn((id: string) => of({ pedido: pedidoCompleto(id), envio: detalle[id] }));
     const fixture = crear('CLIENTE', { ...bff(), obtenerPedido });
     await estabilizar(fixture);
     obtenerPedido.mockClear();
