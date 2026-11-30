@@ -17,6 +17,8 @@ export class App {
 
   private readonly ahora = signal(new Date());
 
+  protected readonly menuAbierto = signal(false);
+
   protected readonly hora = computed(() =>
     this.ahora().toLocaleTimeString('es-CL', { hour12: false }),
   );
@@ -32,6 +34,7 @@ export class App {
     { label: 'Administración', path: '/admin', roles: ['ADMIN'] },
     { label: 'Notificaciones', path: '/notificaciones', roles: ['ADMIN'] },
     { label: 'RabbitMQ', path: '/rabbit', roles: ['ADMIN'] },
+    { label: 'Kafka', path: '/kafka', roles: ['ADMIN'] },
   ];
 
   protected readonly visibleNavigation = computed(() =>
@@ -41,6 +44,14 @@ export class App {
   constructor() {
     const tick = setInterval(() => this.ahora.set(new Date()), 1000);
     this.destroyRef.onDestroy(() => clearInterval(tick));
+  }
+
+  protected alternarMenu(): void {
+    this.menuAbierto.update((abierto) => !abierto);
+  }
+
+  protected cerrarMenu(): void {
+    this.menuAbierto.set(false);
   }
 
   protected logout(): void {

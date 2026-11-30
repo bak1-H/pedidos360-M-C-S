@@ -10,7 +10,7 @@
 
     <div class="toolbar">
       <button type="button" class="secondary-button" (click)="cargarEnvios()" [disabled]="loading()">
-        {{ loading() ? 'Actualizando...' : 'Actualizar' }}
+        {{ loading() ? 'Actualizando…' : 'Actualizar' }}
       </button>
     </div>
   </div>
@@ -75,7 +75,7 @@
 
       <div class="toolbar form-span-2">
         <button type="submit" class="primary-button" [disabled]="saving() || !estados().length">
-          {{ saving() ? 'Guardando...' : 'Guardar estado' }}
+          {{ saving() ? 'Guardando…' : 'Guardar estado' }}
         </button>
         <button type="button" class="secondary-button" (click)="cancelarSeleccion()" [disabled]="saving()">Cancelar</button>
       </div>
@@ -93,21 +93,21 @@
   </div>
 
   @if (feedback()) {
-    <p class="panel-note">{{ feedback() }}</p>
+    <p class="notice notice-success" role="status">{{ feedback() }}</p>
   }
 
   @if (error()) {
-    <p class="panel-note error">{{ error() }}</p>
+    <p class="notice notice-error" role="alert">{{ error() }}</p>
   }
 
   @if (errorCarga()) {
-    <p class="panel-note error">{{ errorCarga() }}</p>
+    <p class="notice notice-error" role="alert">{{ errorCarga() }}</p>
   }
 
   @if (loading() && !envios().length) {
-    <div class="empty-state">Cargando tus entregas...</div>
+    <div class="empty-state">Cargando tus entregas…</div>
   } @else if (envios().length) {
-    <div class="table-wrap">
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Tabla de datos desplazable">
       <table class="data-table">
         <thead>
           <tr>

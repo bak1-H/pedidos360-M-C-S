@@ -12,7 +12,7 @@
 
     <div class="toolbar">
       <button type="button" class="secondary-button" (click)="cargarPedidos()" [disabled]="loading()">
-        {{ loading() ? 'Actualizando...' : 'Actualizar' }}
+        {{ loading() ? 'Actualizando…' : 'Actualizar' }}
       </button>
     </div>
   </div>
@@ -113,13 +113,13 @@
 
         <div class="toolbar form-span-2">
           <button type="submit" class="primary-button" [disabled]="submitting()">
-            {{ submitting() ? 'Creando...' : 'Crear pedido' }}
+            {{ submitting() ? 'Creando…' : 'Crear pedido' }}
           </button>
         </div>
       </form>
 
       @if (feedback()) {
-        <p class="panel-note">{{ feedback() }}</p>
+        <p class="notice notice-success" role="status">{{ feedback() }}</p>
       }
     </article>
   }
@@ -134,17 +134,17 @@
     </div>
 
     @if (error()) {
-      <p class="panel-note error">{{ error() }}</p>
+      <p class="notice notice-error" role="alert">{{ error() }}</p>
     }
 
     @if (errorCarga()) {
-      <p class="panel-note error">{{ errorCarga() }}</p>
+      <p class="notice notice-error" role="alert">{{ errorCarga() }}</p>
     }
 
     @if (loading() && !pedidos().length) {
-      <div class="empty-state">Cargando pedidos...</div>
+      <div class="empty-state">Cargando pedidos…</div>
     } @else if (pedidos().length) {
-      <div class="table-wrap">
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabla de datos desplazable">
         <table class="data-table">
           <thead>
             <tr>

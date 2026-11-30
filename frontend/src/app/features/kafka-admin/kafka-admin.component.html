@@ -1,0 +1,383 @@
+<section class="section-frame" aria-labelledby="kafka-titulo">
+  <div class="section-head">
+    <div class="stack">
+      <p class="eyebrow">Administración</p>
+      <h2 class="page-title" id="kafka-titulo">Kafka</h2>
+      <p class="page-copy">
+        Consulta el clúster, administra tópicos y revisa los grupos de consumidores. Los tópicos protegidos no se pueden eliminar.
+      </p>
+    </div>
+
+    <div class="toolbar">
+      <button type="button" class="secondary-button" (click)="cargarTodo()" [disabled]="cargando() || ocupado()">
+        {{ cargando() ? 'Actualizando…' : 'Actualizar' }}
+      </button>
+    </div>
+  </div>
+
+  @if (exito()) {
+    <p class="notice notice-success" role="status">{{ exito() }}</p>
+  }
+
+  @if (error()) {
+    <p class="notice notice-error" role="alert">{{ error() }}</p>
+  }
+
+  @if (cluster(); as datos) {
+    <div class="metric-grid">
+      <article class="metric">
+        <span class="metric-label">Clúster</span>
+        <strong class="mono-value">{{ datos.clusterId }}</strong>
+        <small>identificador</small>
+      </article>
+      <article class="metric highlight">
+        <span class="metric-label">Brokers</span>
+        <strong>{{ datos.brokers.length }}</strong>
+        <small>
+          @if (datos.controlador; as controlador) {
+            controlador: {{ controlador.host }}:{{ controlador.puerto }}
+          } @else {
+            sin controlador
+          }
+        </small>
+      </article>
+      <article class="metric">
+        <span class="metric-label">Tópicos</span>
+        <strong>{{ topicos().length }}</strong>
+        <small>registrados</small>
+      </article>
+      <article class="metric">
+        <span class="metric-label">Grupos</span>
+        <strong>{{ grupos().length }}</strong>
+        <small>de consumidores</small>
+      </article>
+    </div>
+  } @else if (cargando()) {
+    <div class="empty-state" aria-busy="true">Cargando el clúster…</div>
+  }
+</section>
+
+<section class="section-frame" aria-labelledby="topicos-titulo">
+  <div class="section-head compact">
+    <div class="stack">
+      <p class="eyebrow">Tópicos</p>
+      <h3 id="topicos-titulo">Tópicos del clúster</h3>
+    </div>
+    <span class="badge">{{ topicos().length }}</span>
+  </div>
+
+  @if (topicoPorEliminar()) {
+    <div class="notice notice-error" role="alert">
+      <p>¿Eliminar el tópico <strong class="mono">{{ topicoPorEliminar() }}</strong>? Esta acción no se puede deshacer.</p>
+      <div class="toolbar">
+        <button type="button" class="danger-button" (click)="eliminarTopico()" [disabled]="ocupado()">Confirmar eliminación</button>
+        <button type="button" class="secondary-button" (click)="cancelarEliminar()" [disabled]="ocupado()">Cancelar</button>
+      </div>
+    </div>
+  }
+
+  @if (topicos().length) {
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Tabla de tópicos">
+      <table class="data-table">
+        <caption class="visually-hidden">Tópicos del clúster</caption>
+        <thead>
+          <tr>
+            <th scope="col">Nombre</th>
+            <th scope="col">Particiones</th>
+            <th scope="col">Réplicas</th>
+            <th scope="col">Estado</th>
+            <th scope="col"><span class="visually-hidden">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (topico of topicos(); track topico.nombre) {
+            <tr>
+              <td class="mono-cell">{{ topico.nombre }}</td>
+              <td>{{ topico.particiones }}</td>
+              <td>{{ topico.factorReplicacion }}</td>
+              <td>
+                <span [class]="'badge ' + (topico.protegido ? 'badge-info' : '')">
+                  {{ topico.protegido ? 'Protegido' : 'Editable' }}
+                </span>
+              </td>
+              <td>
+                <div class="toolbar">
+                  <button type="button" class="inline-button" (click)="verTopico(topico.nombre)" [disabled]="ocupado()">
+                    Ver detalle<span class="visually-hidden"> de {{ topico.nombre }}</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="inline-button"
+                    (click)="pedirEliminar(topico.nombre)"
+                    [disabled]="ocupado() || topico.protegido"
+                  >
+                    Eliminar<span class="visually-hidden"> {{ topico.nombre }}</span>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else if (cargando()) {
+    <div class="empty-state" aria-busy="true">Cargando tópicos…</div>
+  } @else {
+    <div class="empty-state">
+      <strong>No hay tópicos para mostrar.</strong>
+      <p>Crea el primero con el formulario de abajo.</p>
+    </div>
+  }
+</section>
+
+<section class="page-grid">
+  <article class="page-card">
+    <div class="section-head compact">
+      <div class="stack">
+        <p class="eyebrow">Tópicos</p>
+        <h3>Crear un tópico</h3>
+      </div>
+    </div>
+
+    <form id="form-crear-topico" class="form-grid" [formGroup]="crearTopicoForm" (ngSubmit)="crearTopico()">
+      <label class="form-field form-span-2">
+        <span class="field-label">Nombre</span>
+        <input id="topico-crear-nombre" class="input mono" type="text" formControlName="nombre" autocomplete="off" />
+        @if (invalido(crearTopicoForm.controls.nombre)) {
+          <small class="field-error">{{ mensajeNombre }}</small>
+        }
+      </label>
+
+      <label class="form-field">
+        <span class="field-label">Particiones</span>
+        <input id="topico-crear-particiones" class="input" type="number" min="1" formControlName="particiones" />
+        @if (invalido(crearTopicoForm.controls.particiones)) {
+          <small class="field-error">Debe ser al menos 1.</small>
+        }
+      </label>
+
+      <label class="form-field">
+        <span class="field-label">Réplicas</span>
+        <input id="topico-crear-replicas" class="input" type="number" min="1" formControlName="replicas" />
+        @if (invalido(crearTopicoForm.controls.replicas)) {
+          <small class="field-error">Debe ser al menos 1.</small>
+        }
+      </label>
+
+      <div class="toolbar form-span-2">
+        <button type="submit" class="primary-button" [disabled]="ocupado()">Crear tópico</button>
+      </div>
+    </form>
+  </article>
+
+  @if (topicoActivo(); as topico) {
+    <article class="page-card" aria-labelledby="detalle-topico-titulo">
+      <div class="section-head compact">
+        <div class="stack">
+          <p class="eyebrow">Detalle del tópico</p>
+          <h3 class="mono-title" id="detalle-topico-titulo">{{ topico.nombre }}</h3>
+        </div>
+        @if (topico.protegido) {
+          <span class="badge badge-info">Protegido</span>
+        }
+      </div>
+
+      <div class="table-wrap compact" tabindex="0" role="region" aria-label="Tabla de particiones">
+        <table class="data-table">
+          <caption class="visually-hidden">Particiones del tópico {{ topico.nombre }}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Partición</th>
+              <th scope="col">Líder</th>
+              <th scope="col">Réplicas</th>
+              <th scope="col">ISR</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (particion of topico.particiones; track particion.id) {
+              <tr>
+                <td>{{ particion.id }}</td>
+                <td>{{ particion.lider ?? 'Sin líder' }}</td>
+                <td>{{ particion.replicas.join(', ') }}</td>
+                <td>{{ particion.isr.join(', ') }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <p class="field-label">Configuración</p>
+      @if (topico.configuracion && (topico.configuracion | keyvalue).length) {
+        <dl class="kv-list">
+          @for (entrada of topico.configuracion | keyvalue; track entrada.key) {
+            <div class="kv-row">
+              <dt class="mono">{{ entrada.key }}</dt>
+              <dd class="mono">{{ entrada.value }}</dd>
+            </div>
+          }
+        </dl>
+      } @else {
+        <div class="empty-state compact">Este tópico no tiene configuración personalizada.</div>
+      }
+
+      <form id="form-configuracion" class="form-grid" [formGroup]="configuracionForm" (ngSubmit)="aplicarConfiguracion()">
+        <label class="form-field">
+          <span class="field-label">Clave</span>
+          <input id="config-clave" class="input mono" type="text" formControlName="clave" placeholder="retention.ms" autocomplete="off" />
+          @if (invalido(configuracionForm.controls.clave)) {
+            <small class="field-error">La clave es obligatoria.</small>
+          }
+        </label>
+
+        <label class="form-field">
+          <span class="field-label">Valor</span>
+          <input id="config-valor" class="input mono" type="text" formControlName="valor" autocomplete="off" />
+        </label>
+
+        <div class="toolbar form-span-2">
+          <button type="submit" class="primary-button" [disabled]="ocupado()">Aplicar configuración</button>
+          <button id="config-quitar" type="button" class="secondary-button" (click)="quitarConfiguracion()" [disabled]="ocupado()">
+            Restablecer clave
+          </button>
+        </div>
+      </form>
+
+      <form id="form-particiones" class="form-grid" [formGroup]="particionesForm" (ngSubmit)="aumentarParticiones()">
+        <label class="form-field form-span-2">
+          <span class="field-label">Total de particiones</span>
+          <input id="particiones-total" class="input" type="number" min="1" formControlName="total" />
+          @if (invalido(particionesForm.controls.total)) {
+            <small class="field-error">Debe ser al menos 1.</small>
+          }
+        </label>
+
+        <div class="toolbar form-span-2">
+          <button type="submit" class="secondary-button" [disabled]="ocupado()">Aumentar particiones</button>
+        </div>
+      </form>
+    </article>
+  }
+</section>
+
+<section class="section-frame" aria-labelledby="grupos-titulo">
+  <div class="section-head compact">
+    <div class="stack">
+      <p class="eyebrow">Consumidores</p>
+      <h3 id="grupos-titulo">Grupos de consumidores</h3>
+    </div>
+    <span class="badge">{{ grupos().length }}</span>
+  </div>
+
+  @if (grupos().length) {
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Tabla de grupos">
+      <table class="data-table">
+        <caption class="visually-hidden">Grupos de consumidores</caption>
+        <thead>
+          <tr>
+            <th scope="col">Grupo</th>
+            <th scope="col">Estado</th>
+            <th scope="col"><span class="visually-hidden">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (grupo of grupos(); track grupo.id) {
+            <tr>
+              <td class="mono-cell">{{ grupo.id }}</td>
+              <td><span [class]="'badge ' + claseEstadoGrupo(grupo.estado)">{{ grupo.estado }}</span></td>
+              <td>
+                <button type="button" class="inline-button" (click)="verGrupo(grupo.id)" [disabled]="ocupado()">
+                  Ver detalle<span class="visually-hidden"> de {{ grupo.id }}</span>
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else if (cargando()) {
+    <div class="empty-state" aria-busy="true">Cargando grupos…</div>
+  } @else {
+    <div class="empty-state">
+      <strong>No hay grupos de consumidores.</strong>
+      <p>Aparecerán aquí cuando un servicio se suscriba a un tópico.</p>
+    </div>
+  }
+
+  @if (grupoActivo(); as grupo) {
+    <article class="page-card-soft" aria-labelledby="detalle-grupo-titulo">
+      <div class="section-head compact">
+        <div class="stack">
+          <p class="eyebrow">Detalle del grupo</p>
+          <h3 class="mono-title" id="detalle-grupo-titulo">{{ grupo.id }}</h3>
+        </div>
+        <span [class]="'badge ' + claseEstadoGrupo(grupo.estado)">{{ grupo.estado }}</span>
+      </div>
+
+      <div class="metric-grid">
+        <article class="metric" [class.highlight]="grupo.lagTotal > 0">
+          <span class="metric-label">Lag total</span>
+          <strong>{{ grupo.lagTotal }}</strong>
+          <small>mensajes pendientes</small>
+        </article>
+        <article class="metric">
+          <span class="metric-label">Miembros</span>
+          <strong>{{ grupo.miembros.length }}</strong>
+          <small>conectados</small>
+        </article>
+      </div>
+
+      @if (grupo.offsets.length) {
+        <div class="table-wrap compact" tabindex="0" role="region" aria-label="Tabla de offsets">
+          <table class="data-table">
+            <caption class="visually-hidden">Offsets del grupo {{ grupo.id }}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Tópico</th>
+                <th scope="col">Partición</th>
+                <th scope="col">Confirmado</th>
+                <th scope="col">Final</th>
+                <th scope="col">Lag</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (offset of grupo.offsets; track offset.topico + offset.particion) {
+                <tr>
+                  <td class="mono-cell">{{ offset.topico }}</td>
+                  <td>{{ offset.particion }}</td>
+                  <td>{{ offset.offsetConfirmado }}</td>
+                  <td>{{ offset.offsetFinal }}</td>
+                  <td>{{ offset.lag }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="empty-state compact">Este grupo no tiene offsets confirmados.</div>
+      }
+
+      <form id="form-reset-offsets" class="form-grid" [formGroup]="resetForm" (ngSubmit)="resetearOffsets()">
+        <label class="form-field">
+          <span class="field-label">Destino</span>
+          <select id="reset-destino" class="select" formControlName="destino">
+            @for (destino of destinosOffsets; track destino) {
+              <option [value]="destino">{{ destino }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="form-field">
+          <span class="field-label">Tópico (opcional)</span>
+          <input id="reset-topico" class="input mono" type="text" formControlName="topico" autocomplete="off" />
+          @if (invalido(resetForm.controls.topico)) {
+            <small class="field-error">{{ mensajeNombre }}</small>
+          }
+        </label>
+
+        <div class="toolbar form-span-2">
+          <button type="submit" class="secondary-button" [disabled]="ocupado()">Reiniciar offsets</button>
+        </div>
+      </form>
+    </article>
+  }
+</section>

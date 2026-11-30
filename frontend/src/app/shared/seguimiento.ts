@@ -70,6 +70,8 @@ export function claseEstado(estado: string): string {
   switch (estado) {
     case 'ENTREGADO':
       return 'badge-success';
+    case 'EN_TRANSITO':
+      return 'badge-info';
     case 'FALLIDO':
     case 'CANCELADO':
       return 'badge-error';

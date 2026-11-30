@@ -27,7 +27,7 @@
 
       <div class="toolbar">
         <button type="button" class="secondary-button" (click)="loadProfile()" [disabled]="loadingProfile()">
-          {{ loadingProfile() ? 'Actualizando...' : 'Actualizar' }}
+          {{ loadingProfile() ? 'Actualizando…' : 'Actualizar' }}
         </button>
       </div>
     </div>
@@ -53,7 +53,7 @@
     }
 
     @if (profileError()) {
-      <p class="panel-note error">{{ profileError() }}</p>
+      <p class="notice notice-error" role="alert">{{ profileError() }}</p>
     }
   </section>
 

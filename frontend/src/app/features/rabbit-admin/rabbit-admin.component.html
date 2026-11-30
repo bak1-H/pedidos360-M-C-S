@@ -10,11 +10,11 @@
   </div>
 
   @if (exito()) {
-    <p class="panel-note" role="status">{{ exito() }}</p>
+    <p class="notice notice-success" role="status">{{ exito() }}</p>
   }
 
   @if (error()) {
-    <p class="panel-note error" role="alert">{{ error() }}</p>
+    <p class="notice notice-error" role="alert">{{ error() }}</p>
   }
 </section>
 
@@ -32,7 +32,7 @@
         <span class="field-label">Nombre</span>
         <input id="cola-buscar-nombre" class="input mono" type="text" formControlName="nombre" />
         @if (invalido(buscarColaForm.controls.nombre)) {
-          <small class="panel-note error">{{ mensajeNombre }}</small>
+          <small class="field-error">{{ mensajeNombre }}</small>
         }
       </label>
 
@@ -66,7 +66,7 @@
         <span class="field-label">Nombre</span>
         <input id="cola-crear-nombre" class="input mono" type="text" formControlName="nombre" />
         @if (invalido(crearColaForm.controls.nombre)) {
-          <small class="panel-note error">{{ mensajeNombre }}</small>
+          <small class="field-error">{{ mensajeNombre }}</small>
         }
       </label>
 
@@ -74,7 +74,7 @@
         <span class="field-label">Dead letter exchange</span>
         <input id="cola-crear-dlx" class="input mono" type="text" formControlName="deadLetterExchange" />
         @if (invalido(crearColaForm.controls.deadLetterExchange)) {
-          <small class="panel-note error">{{ mensajeNombre }}</small>
+          <small class="field-error">{{ mensajeNombre }}</small>
         }
       </label>
 
@@ -83,9 +83,9 @@
         <input id="cola-crear-dlrk" class="input mono" type="text" formControlName="deadLetterRoutingKey" />
       </label>
 
-      <label class="form-field form-span-2">
-        <span class="field-label">Durable</span>
+      <label class="check-field form-span-2">
         <input type="checkbox" formControlName="durable" />
+        <span>Durable</span>
       </label>
 
       <div class="toolbar form-span-2">
@@ -107,7 +107,7 @@
         <span class="field-label">Nombre</span>
         <input id="exchange-crear-nombre" class="input mono" type="text" formControlName="nombre" />
         @if (invalido(crearExchangeForm.controls.nombre)) {
-          <small class="panel-note error">{{ mensajeNombre }}</small>
+          <small class="field-error">{{ mensajeNombre }}</small>
         }
       </label>
 
@@ -120,9 +120,9 @@
         </select>
       </label>
 
-      <label class="form-field form-span-2">
-        <span class="field-label">Durable</span>
+      <label class="check-field form-span-2">
         <input type="checkbox" formControlName="durable" />
+        <span>Durable</span>
       </label>
 
       <div class="toolbar form-span-2">
@@ -144,7 +144,7 @@
         <span class="field-label">Nombre</span>
         <input id="exchange-eliminar-nombre" class="input mono" type="text" formControlName="nombre" />
         @if (invalido(eliminarExchangeForm.controls.nombre)) {
-          <small class="panel-note error">{{ mensajeNombre }}</small>
+          <small class="field-error">{{ mensajeNombre }}</small>
         }
       </label>
 
@@ -167,7 +167,7 @@
         <span class="field-label">Exchange</span>
         <input id="binding-exchange" class="input mono" type="text" formControlName="exchange" />
         @if (invalido(bindingForm.controls.exchange)) {
-          <small class="panel-note error">{{ mensajeNombre }}</small>
+          <small class="field-error">{{ mensajeNombre }}</small>
         }
       </label>
 
@@ -175,7 +175,7 @@
         <span class="field-label">Destino</span>
         <input id="binding-destino" class="input mono" type="text" formControlName="destino" />
         @if (invalido(bindingForm.controls.destino)) {
-          <small class="panel-note error">{{ mensajeNombre }}</small>
+          <small class="field-error">{{ mensajeNombre }}</small>
         }
       </label>
 

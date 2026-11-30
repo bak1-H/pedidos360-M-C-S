@@ -16,7 +16,6 @@ interface AccesoDirecto {
   standalone: true,
   imports: [RouterLink],
   templateUrl: './home.component.html',
-  styleUrl: './home.component.scss',
 })
 export class HomeComponent {
   private readonly auth = inject(AuthService);
@@ -45,6 +44,24 @@ export class HomeComponent {
       label: 'Administración',
       path: '/admin',
       descripcion: 'Asigna repartidores a los pedidos y supervisa la operación.',
+      roles: ['ADMIN'],
+    },
+    {
+      label: 'Notificaciones',
+      path: '/notificaciones',
+      descripcion: 'Observa los eventos consumidos y el estado de las colas de mensajes.',
+      roles: ['ADMIN'],
+    },
+    {
+      label: 'RabbitMQ',
+      path: '/rabbit',
+      descripcion: 'Crea y elimina colas, exchanges y bindings del broker.',
+      roles: ['ADMIN'],
+    },
+    {
+      label: 'Kafka',
+      path: '/kafka',
+      descripcion: 'Administra tópicos y revisa los grupos de consumidores del clúster.',
       roles: ['ADMIN'],
     },
   ];

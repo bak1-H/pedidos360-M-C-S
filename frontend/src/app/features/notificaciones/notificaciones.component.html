@@ -23,7 +23,7 @@
       </label>
 
       <button type="button" class="secondary-button" (click)="actualizar()" [disabled]="cargando()">
-        {{ cargando() ? 'Actualizando...' : 'Actualizar' }}
+        {{ cargando() ? 'Actualizando…' : 'Actualizar' }}
       </button>
     </div>
   </div>
@@ -82,7 +82,7 @@
     </div>
   } @else if (cargando()) {
     <div class="skeleton skeleton-resumen" aria-busy="true">
-      <span class="visually-hidden">Cargando resumen...</span>
+      <span class="visually-hidden">Cargando resumen…</span>
     </div>
   } @else {
     <div class="empty-state">No hay resumen disponible todavía.</div>
@@ -132,7 +132,7 @@
         <li class="skeleton skeleton-flujo"></li>
       }
     </ul>
-    <span class="visually-hidden">Cargando colas...</span>
+    <span class="visually-hidden">Cargando colas…</span>
   } @else {
     <div class="empty-state">
       <strong>No hay colas para mostrar.</strong>
@@ -172,7 +172,7 @@
   </div>
 
   @if (filas().length) {
-    <div class="table-wrap">
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Tabla de datos desplazable">
       <table class="data-table">
         <caption class="visually-hidden">Notificaciones recibidas, de la más reciente a la más antigua</caption>
         <thead>
@@ -206,7 +206,7 @@
     </div>
   } @else if (cargando() && !pagina()) {
     <div class="skeleton skeleton-tabla" aria-busy="true">
-      <span class="visually-hidden">Cargando notificaciones...</span>
+      <span class="visually-hidden">Cargando notificaciones…</span>
     </div>
   } @else if (!error()) {
     <div class="empty-state">

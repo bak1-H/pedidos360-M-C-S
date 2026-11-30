@@ -80,7 +80,8 @@ describe('seguimiento', () => {
     expect(grupoEstado('ASIGNADO')).toBe('en-curso');
     expect(grupoEstado('FALLIDO')).toBe('finalizado');
     expect(claseEstado('ENTREGADO')).toBe('badge-success');
-    expect(claseEstado('EN_TRANSITO')).toBe('badge-warning');
+    expect(claseEstado('EN_TRANSITO')).toBe('badge-info');
+    expect(claseEstado('PENDIENTE')).toBe('badge-warning');
     expect(claseEstado('FALLIDO')).toBe('badge-error');
     expect(claseEstado('CANCELADO')).toBe('badge-error');
   });

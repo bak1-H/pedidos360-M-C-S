@@ -19,7 +19,6 @@ const vacioAIndefinido = (valor: string): string | undefined => valor.trim() || 
   standalone: true,
   imports: [ReactiveFormsModule],
   templateUrl: './rabbit-admin.component.html',
-  styleUrl: './rabbit-admin.component.scss',
 })
 export class RabbitAdminComponent {
   private readonly servicio = inject(RabbitAdminService);

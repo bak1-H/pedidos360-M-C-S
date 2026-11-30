@@ -39,6 +39,12 @@ export const routes: Routes = [
 		loadComponent: () => import('./features/rabbit-admin/rabbit-admin.component').then((module) => module.RabbitAdminComponent),
 	},
 	{
+		path: 'kafka',
+		canActivate: [MsalGuard, roleGuard],
+		data: { roles: ['ADMIN'] },
+		loadComponent: () => import('./features/kafka-admin/kafka-admin.component').then((module) => module.KafkaAdminComponent),
+	},
+	{
 		path: '**',
 		redirectTo: '',
 	},

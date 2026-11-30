@@ -1,44 +1,58 @@
-<div class="app-shell">
-  <div class="ambient ambient-left"></div>
-  <div class="ambient ambient-right"></div>
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
 
-  <header class="navbar">
-    <a class="nav-brand" routerLink="/">
+<div class="app-shell">
+  <header class="navbar" (keydown.escape)="cerrarMenu()">
+    <a class="nav-brand" routerLink="/" (click)="cerrarMenu()">
       <span class="brand-mark" aria-hidden="true"></span>
       <span class="brand-name">{{ appName }}</span>
     </a>
 
-    @if (auth.isAuthenticated()) {
-      <nav class="nav-links" aria-label="Secciones">
-        @for (item of visibleNavigation(); track item.path) {
-          <a
-            [routerLink]="item.path"
-            routerLinkActive="active"
-            [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
-          >
-            {{ item.label }}
-          </a>
-        }
-      </nav>
-    }
+    <button
+      type="button"
+      class="menu-toggle"
+      aria-controls="menu-principal"
+      [attr.aria-expanded]="menuAbierto()"
+      (click)="alternarMenu()"
+    >
+      <span class="menu-toggle-icon" aria-hidden="true"></span>
+      <span class="visually-hidden">{{ menuAbierto() ? 'Cerrar menú' : 'Abrir menú' }}</span>
+    </button>
 
-    <div class="nav-side">
-      <div class="nav-clock" role="timer" aria-live="off">
-        <span class="clock-time">{{ hora() }}</span>
-        <span class="clock-date">{{ fecha() }}</span>
-      </div>
-
+    <div class="nav-menu" id="menu-principal" [class.open]="menuAbierto()">
       @if (auth.isAuthenticated()) {
-        <div class="nav-user">
-          <span class="nav-user-name">{{ auth.displayName() }}</span>
-          <span class="nav-user-role">{{ auth.roles().join(' · ') || 'Sin rol asignado' }}</span>
-        </div>
-        <button type="button" class="nav-button" (click)="logout()">Salir</button>
+        <nav class="nav-links" aria-label="Secciones">
+          @for (item of visibleNavigation(); track item.path) {
+            <a
+              [routerLink]="item.path"
+              routerLinkActive="active"
+              ariaCurrentWhenActive="page"
+              [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
+              (click)="cerrarMenu()"
+            >
+              {{ item.label }}
+            </a>
+          }
+        </nav>
       }
+
+      <div class="nav-side">
+        <div class="nav-clock" role="timer" aria-live="off">
+          <span class="clock-time">{{ hora() }}</span>
+          <span class="clock-date">{{ fecha() }}</span>
+        </div>
+
+        @if (auth.isAuthenticated()) {
+          <div class="nav-user">
+            <span class="nav-user-name">{{ auth.displayName() }}</span>
+            <span class="nav-user-role">{{ auth.roles().join(' · ') || 'Sin rol asignado' }}</span>
+          </div>
+          <button type="button" class="nav-button" (click)="logout()">Salir</button>
+        }
+      </div>
     </div>
   </header>
 
-  <main class="workspace">
+  <main class="workspace" id="contenido" tabindex="-1">
     <router-outlet />
   </main>
 </div>
