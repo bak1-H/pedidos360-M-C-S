@@ -6,6 +6,7 @@ import com.pedidos360.bff.client.PedidosClient;
 import com.pedidos360.bff.client.UsuariosClient;
 import com.pedidos360.bff.dto.CrearPedidoRequest;
 import com.pedidos360.bff.dto.DetallePedidoDto;
+import com.pedidos360.bff.dto.EnvioResponseDto;
 import com.pedidos360.bff.dto.PaqueteDto;
 import com.pedidos360.bff.dto.PedidoResponseDto;
 import com.pedidos360.bff.dto.UsuarioDto;
@@ -117,6 +118,37 @@ class PedidosBffControllerTest {
         when(usuariosClient.resolverUsuarioInternoId(any())).thenReturn(UUID.randomUUID());
         when(pedidosClient.buscarPorId(any(), any())).thenReturn(Optional.of(new PedidoResponseDto(
                 pedidoId, UUID.randomUUID(), "CREADO", "Origen", "Destino", null, List.of(), null)));
+
+        mockMvc.perform(get("/bff/pedidos/{id}", pedidoId).header(HttpHeaders.AUTHORIZATION, AUTORIZACION))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("GET /bff/pedidos/{id} el REPARTIDOR asignado al envío del pedido puede verlo")
+    void repartidorAsignadoVePedido() throws Exception {
+        UUID pedidoId = UUID.randomUUID();
+        UUID repartidorId = UUID.randomUUID();
+        when(jwtDecoder.decode(anyString())).thenReturn(tokenDe("oid-repartidor", List.of("REPARTIDOR")));
+        when(usuariosClient.resolverUsuarioInternoId(any())).thenReturn(repartidorId);
+        when(pedidosClient.buscarPorId(any(), any())).thenReturn(Optional.of(new PedidoResponseDto(
+                pedidoId, UUID.randomUUID(), "EN_CAMINO", "Origen", "Destino", null, List.of(), null)));
+        when(enviosClient.buscarPorPedido(any(), any())).thenReturn(Optional.of(new EnvioResponseDto(
+                UUID.randomUUID(), pedidoId, repartidorId, "EN_CAMINO", null, null)));
+
+        mockMvc.perform(get("/bff/pedidos/{id}", pedidoId).header(HttpHeaders.AUTHORIZATION, AUTORIZACION))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("GET /bff/pedidos/{id} un REPARTIDOR sin envío asignado en ese pedido recibe 403")
+    void repartidorNoAsignadoRecibe403() throws Exception {
+        UUID pedidoId = UUID.randomUUID();
+        when(jwtDecoder.decode(anyString())).thenReturn(tokenDe("oid-repartidor", List.of("REPARTIDOR")));
+        when(usuariosClient.resolverUsuarioInternoId(any())).thenReturn(UUID.randomUUID());
+        when(pedidosClient.buscarPorId(any(), any())).thenReturn(Optional.of(new PedidoResponseDto(
+                pedidoId, UUID.randomUUID(), "EN_CAMINO", "Origen", "Destino", null, List.of(), null)));
+        when(enviosClient.buscarPorPedido(any(), any())).thenReturn(Optional.of(new EnvioResponseDto(
+                UUID.randomUUID(), pedidoId, UUID.randomUUID(), "EN_CAMINO", null, null)));
 
         mockMvc.perform(get("/bff/pedidos/{id}", pedidoId).header(HttpHeaders.AUTHORIZATION, AUTORIZACION))
                 .andExpect(status().isForbidden());

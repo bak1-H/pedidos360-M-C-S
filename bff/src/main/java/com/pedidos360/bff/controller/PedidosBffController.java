@@ -4,6 +4,7 @@ import com.pedidos360.bff.client.EnviosClient;
 import com.pedidos360.bff.client.PedidosClient;
 import com.pedidos360.bff.client.UsuariosClient;
 import com.pedidos360.bff.dto.CrearPedidoRequest;
+import com.pedidos360.bff.dto.EnvioResponseDto;
 import com.pedidos360.bff.dto.PedidoConTrackingResponse;
 import com.pedidos360.bff.dto.PedidoRequestDto;
 import com.pedidos360.bff.dto.PedidoResponseDto;
@@ -27,6 +28,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @RestController
@@ -64,16 +66,18 @@ public class PedidosBffController {
         PedidoResponseDto pedido = pedidosClient.buscarPorId(id, identidad)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Pedido no encontrado: " + id));
 
+        Optional<EnvioResponseDto> envio = enviosClient.buscarPorPedido(id, identidad);
+
         if (!identidad.esAdmin()) {
-            UUID clienteId = usuariosClient.resolverUsuarioInternoId(identidad);
-            if (!clienteId.equals(pedido.clienteId())) {
+            UUID usuarioId = usuariosClient.resolverUsuarioInternoId(identidad);
+            boolean esDueno = usuarioId.equals(pedido.clienteId());
+            boolean esRepartidorAsignado = envio.map(e -> usuarioId.equals(e.repartidorId())).orElse(false);
+            if (!esDueno && !esRepartidorAsignado) {
                 throw new AccesoNoAutorizadoException("El pedido no pertenece al usuario autenticado");
             }
         }
 
-        return new PedidoConTrackingResponse(
-                pedido,
-                enviosClient.buscarPorPedido(id, identidad).orElse(null));
+        return new PedidoConTrackingResponse(pedido, envio.orElse(null));
     }
 
     @GetMapping
