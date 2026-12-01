@@ -111,7 +111,7 @@ jobs:
           COMPOSE="docker compose --env-file .env -f deploy/docker-compose.prod.yml"
           $COMPOSE up -d --build --remove-orphans || { sleep 60; $COMPOSE up -d --remove-orphans; }
           docker image prune -f
-          docker builder prune -f --filter until=72h
+          docker builder prune -f --keep-storage 4gb
           df -h / | tail -n 1
           EOF
           } > "$RUNNER_TEMP/remoto.sh"

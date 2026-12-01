@@ -1,6 +1,8 @@
 package com.pedidos360.bff.dto;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -16,5 +18,9 @@ public record CrearPedidoRequest(
         @NotBlank @Pattern(regexp = "^([+]?56)?[ ]?9[ ]?[0-9]{4}[ ]?[0-9]{4}$", message = "Teléfono móvil chileno inválido") String destinatarioTelefono,
         @Size(max = 200) String indicacionesEntrega,
         @NotEmpty List<@Valid DetallePedidoDto> detalles,
-        @NotNull @Valid PaqueteDto paquete) {
+        @NotNull @Valid PaqueteDto paquete,
+        @DecimalMin("-90") @DecimalMax("90") Double latitudOrigen,
+        @DecimalMin("-180") @DecimalMax("180") Double longitudOrigen,
+        @DecimalMin("-90") @DecimalMax("90") Double latitudDestino,
+        @DecimalMin("-180") @DecimalMax("180") Double longitudDestino) {
 }

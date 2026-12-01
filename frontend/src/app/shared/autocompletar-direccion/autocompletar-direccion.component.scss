@@ -1,0 +1,40 @@
+:host {
+  position: relative;
+  display: block;
+}
+
+.autocompletar__panel {
+  position: absolute;
+  z-index: 10;
+  inset-inline: 0;
+  border: 2px solid var(--muted);
+  border-top: 0;
+  background: var(--sheet);
+  color: var(--ink);
+}
+
+.autocompletar__lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.autocompletar__opcion {
+  padding: 10px 12px;
+  cursor: pointer;
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+
+.autocompletar__opcion:hover,
+.autocompletar__opcion--activa {
+  background: var(--accent-soft);
+}
+
+.autocompletar__atribucion {
+  margin: 0;
+  padding: 6px 12px;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: 0.8rem;
+}

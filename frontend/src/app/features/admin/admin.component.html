@@ -124,15 +124,23 @@
       <form class="form-grid page-card-soft" [formGroup]="edicionForm" (ngSubmit)="guardarEdicion()">
         <h3 class="form-span-2">Editar pedido {{ referencia(pedidoEnEdicion()) }}</h3>
 
-        <label class="form-field">
-          <span class="field-label">Origen</span>
-          <input class="input" type="text" formControlName="direccionOrigen" />
-        </label>
+        <div class="form-field">
+          <label class="field-label" for="edicion-origen">Origen</label>
+          <app-autocompletar-direccion
+            inputId="edicion-origen"
+            [control]="edicionForm.controls.direccionOrigen"
+            (coordenadasCambio)="coordenadasOrigen.set($event)"
+          />
+        </div>
 
-        <label class="form-field">
-          <span class="field-label">Destino</span>
-          <input class="input" type="text" formControlName="direccionDestino" />
-        </label>
+        <div class="form-field">
+          <label class="field-label" for="edicion-destino">Destino</label>
+          <app-autocompletar-direccion
+            inputId="edicion-destino"
+            [control]="edicionForm.controls.direccionDestino"
+            (coordenadasCambio)="coordenadasDestino.set($event)"
+          />
+        </div>
 
         <label class="form-field" for="edicion-destinatario-nombre">
           <span class="field-label">Nombre de quien recibe</span>

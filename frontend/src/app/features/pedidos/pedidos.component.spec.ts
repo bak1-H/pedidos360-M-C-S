@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Subject, of, throwError } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
@@ -31,6 +33,8 @@ function crear(rol: 'ADMIN' | 'CLIENTE', bff: Partial<BffService>) {
   TestBed.configureTestingModule({
     imports: [PedidosComponent],
     providers: [
+      provideHttpClient(),
+      provideHttpClientTesting(),
       {
         provide: AuthService,
         useValue: { isAuthenticated: () => true, hasAnyRole: (roles: string[]) => roles.includes(rol) },
@@ -203,6 +207,37 @@ describe('PedidosComponent', () => {
         destinatarioNombre: 'Ana Soto',
         destinatarioTelefono: '912345678',
         indicacionesEntrega: null,
+      }),
+    );
+  });
+
+  it('sends the selected coordinates and nulls for addresses typed by hand', async () => {
+    const crearPedido = vi.fn(() => of(pedido('nuevo')));
+    const fixture = crear('CLIENTE', { ...bff(), crearPedido });
+    const raiz = await estabilizar(fixture);
+    const instancia = fixture.componentInstance;
+    instancia['pedidoForm'].patchValue({
+      direccionOrigen: 'Calle Origen 123',
+      direccionDestino: 'Calle Destino 456',
+      descripcion: 'Notebook',
+      destinatarioNombre: 'Ana Soto',
+      destinatarioTelefono: '912345678',
+    });
+    instancia['coordenadasOrigen'].set({ latitud: -33.4, longitud: -70.6 });
+    instancia['coordenadasDestino'].set({ latitud: -33.5, longitud: -70.7 });
+    const destino = raiz.querySelector('#pedido-destino') as HTMLInputElement;
+    destino.value = 'Calle Destino 789';
+    destino.dispatchEvent(new Event('input'));
+    instancia['paso'].set(2);
+
+    await instancia.crearPedido();
+
+    expect(crearPedido).toHaveBeenCalledWith(
+      expect.objectContaining({
+        latitudOrigen: -33.4,
+        longitudOrigen: -70.6,
+        latitudDestino: null,
+        longitudDestino: null,
       }),
     );
   });

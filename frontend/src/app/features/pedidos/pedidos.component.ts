@@ -9,6 +9,7 @@ import {
   PedidoConTrackingResponse,
   PedidoResponseDto,
 } from '../../core/services/bff.service';
+import { AutocompletarDireccionComponent, Coordenadas } from '../../shared/autocompletar-direccion/autocompletar-direccion.component';
 import { cargaEncolada } from '../../shared/carga-encolada';
 import { PATRON_TELEFONO } from '../../shared/contacto';
 import { MapaEntregaComponent } from '../../shared/mapa-entrega/mapa-entrega.component';
@@ -30,7 +31,7 @@ interface Parada {
 @Component({
   selector: 'app-pedidos',
   standalone: true,
-  imports: [ReactiveFormsModule, MapaEntregaComponent],
+  imports: [ReactiveFormsModule, MapaEntregaComponent, AutocompletarDireccionComponent],
   templateUrl: './pedidos.component.html',
   styleUrl: './pedidos.component.scss',
 })
@@ -52,6 +53,8 @@ export class PedidosComponent {
   protected readonly errorCarga = signal('');
   protected readonly paso = signal<1 | 2>(1);
   protected readonly activoDetalle = signal<PedidoConTrackingResponse | null>(null);
+  protected readonly coordenadasOrigen = signal<Coordenadas | null>(null);
+  protected readonly coordenadasDestino = signal<Coordenadas | null>(null);
 
   protected readonly barras = [3, 1, 2, 1, 4, 1, 1, 2, 3, 1, 2, 2, 1, 4, 1, 2, 1, 1, 3, 2, 1, 2, 4, 1, 1, 3, 1, 2, 2, 1, 3, 1, 1, 4, 2, 1, 2, 1, 3, 1];
 
@@ -294,6 +297,10 @@ export class PedidosComponent {
         largoCm: raw.largoCm,
         tipo: raw.tipoPaquete as CrearPedidoRequest['paquete']['tipo'],
       },
+      latitudOrigen: this.coordenadasOrigen()?.latitud ?? null,
+      longitudOrigen: this.coordenadasOrigen()?.longitud ?? null,
+      latitudDestino: this.coordenadasDestino()?.latitud ?? null,
+      longitudDestino: this.coordenadasDestino()?.longitud ?? null,
     };
 
     try {
@@ -313,6 +320,8 @@ export class PedidosComponent {
         largoCm: 10,
         tipoPaquete: 'CAJA',
       });
+      this.coordenadasOrigen.set(null);
+      this.coordenadasDestino.set(null);
       this.paso.set(1);
       this.feedback.set('Pedido creado. Ya puedes seguir su estado en la lista.');
       await this.cargarPedidos();
