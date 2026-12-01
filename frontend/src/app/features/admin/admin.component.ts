@@ -12,6 +12,7 @@ import {
   UsuarioDto,
 } from '../../core/services/bff.service';
 import { cargaEncolada } from '../../shared/carga-encolada';
+import { PATRON_TELEFONO } from '../../shared/contacto';
 import { codigoDeError } from '../../shared/errores';
 import { etiquetaEstado, fechaLegible, referenciaCorta } from '../../shared/referencia';
 import {
@@ -158,6 +159,9 @@ export class AdminComponent {
   protected readonly edicionForm = this.fb.nonNullable.group({
     direccionOrigen: ['', [Validators.required, Validators.minLength(5)]],
     direccionDestino: ['', [Validators.required, Validators.minLength(5)]],
+    destinatarioNombre: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(100)]],
+    destinatarioTelefono: ['', [Validators.required, Validators.pattern(PATRON_TELEFONO)]],
+    indicacionesEntrega: ['', [Validators.maxLength(200)]],
     pesoKg: [1, [Validators.required, Validators.min(0.1)]],
     alturaCm: [10, [Validators.required, Validators.min(1)]],
     anchoCm: [10, [Validators.required, Validators.min(1)]],
@@ -285,6 +289,9 @@ export class AdminComponent {
       this.edicionForm.reset({
         direccionOrigen: detalle.direccionOrigen,
         direccionDestino: detalle.direccionDestino,
+        destinatarioNombre: detalle.destinatarioNombre ?? '',
+        destinatarioTelefono: detalle.destinatarioTelefono ?? '',
+        indicacionesEntrega: detalle.indicacionesEntrega ?? '',
         pesoKg: detalle.paquete.pesoKg,
         alturaCm: detalle.paquete.alturaCm,
         anchoCm: detalle.paquete.anchoCm,
@@ -317,6 +324,9 @@ export class AdminComponent {
     const request: CrearPedidoRequest = {
       direccionOrigen: raw.direccionOrigen,
       direccionDestino: raw.direccionDestino,
+      destinatarioNombre: raw.destinatarioNombre.trim(),
+      destinatarioTelefono: raw.destinatarioTelefono.trim(),
+      indicacionesEntrega: raw.indicacionesEntrega.trim() || null,
       detalles: this.detallesEnEdicion,
       paquete: {
         pesoKg: raw.pesoKg,

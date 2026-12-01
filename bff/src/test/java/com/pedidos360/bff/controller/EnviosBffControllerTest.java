@@ -69,9 +69,9 @@ class EnviosBffControllerTest {
         when(jwtDecoder.decode(anyString())).thenReturn(tokenDe("oid-repartidor", List.of("REPARTIDOR")));
         when(usuariosClient.resolverUsuarioInternoId(any())).thenReturn(repartidorId);
         when(enviosClient.buscarPorId(any(), any())).thenReturn(Optional.of(
-                new EnvioResponseDto(envioId, UUID.randomUUID(), repartidorId, "PENDIENTE", null, null)));
+                new EnvioResponseDto(envioId, UUID.randomUUID(), repartidorId, "PENDIENTE", null, null, List.of())));
         when(enviosClient.cambiarEstado(any(), any(), any())).thenReturn(
-                new EnvioResponseDto(envioId, UUID.randomUUID(), repartidorId, "EN_TRANSITO", null, null));
+                new EnvioResponseDto(envioId, UUID.randomUUID(), repartidorId, "EN_TRANSITO", null, null, List.of()));
 
         mockMvc.perform(patch("/bff/envios/{id}/estado", envioId)
                         .header(HttpHeaders.AUTHORIZATION, AUTORIZACION)
@@ -88,7 +88,7 @@ class EnviosBffControllerTest {
         when(jwtDecoder.decode(anyString())).thenReturn(tokenDe("oid-otro-repartidor", List.of("REPARTIDOR")));
         when(usuariosClient.resolverUsuarioInternoId(any())).thenReturn(UUID.randomUUID());
         when(enviosClient.buscarPorId(any(), any())).thenReturn(Optional.of(
-                new EnvioResponseDto(envioId, UUID.randomUUID(), UUID.randomUUID(), "PENDIENTE", null, null)));
+                new EnvioResponseDto(envioId, UUID.randomUUID(), UUID.randomUUID(), "PENDIENTE", null, null, List.of())));
 
         mockMvc.perform(patch("/bff/envios/{id}/estado", envioId)
                         .header(HttpHeaders.AUTHORIZATION, AUTORIZACION)
@@ -104,7 +104,7 @@ class EnviosBffControllerTest {
         UUID envioId = UUID.randomUUID();
         when(jwtDecoder.decode(anyString())).thenReturn(tokenDe("oid-admin", List.of("ADMIN")));
         when(enviosClient.cambiarEstado(any(), any(), any())).thenReturn(
-                new EnvioResponseDto(envioId, UUID.randomUUID(), UUID.randomUUID(), "FALLIDO", null, null));
+                new EnvioResponseDto(envioId, UUID.randomUUID(), UUID.randomUUID(), "FALLIDO", null, null, List.of()));
 
         mockMvc.perform(patch("/bff/envios/{id}/estado", envioId)
                         .header(HttpHeaders.AUTHORIZATION, AUTORIZACION)

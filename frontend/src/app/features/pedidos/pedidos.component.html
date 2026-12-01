@@ -104,10 +104,39 @@
             Paquete: {{ detalle.pedido.paquete.pesoKg }} kg,
             {{ detalle.pedido.paquete.alturaCm }}x{{ detalle.pedido.paquete.anchoCm }}x{{ detalle.pedido.paquete.largoCm }} cm
           </p>
+          @if (detalle.pedido.destinatarioNombre) {
+            <p>Recibe: {{ detalle.pedido.destinatarioNombre }}</p>
+          }
           @if (!detalle.envio) {
             <p>Este pedido todavía no tiene un repartidor asignado.</p>
           }
         </div>
+
+        <app-mapa-entrega
+          [direccionDestino]="detalle.pedido.direccionDestino"
+          [latitudOrigen]="detalle.pedido.latitudOrigen"
+          [longitudOrigen]="detalle.pedido.longitudOrigen"
+          [latitudDestino]="detalle.pedido.latitudDestino"
+          [longitudDestino]="detalle.pedido.longitudDestino"
+        />
+
+        @if (historialDe(detalle).length) {
+          <ol class="historial-envio" aria-label="Historial del envío">
+            @for (evento of historialDe(detalle); track $index) {
+              <li class="historial-envio__evento" [class.historial-envio__evento--fallido]="evento.estado === 'FALLIDO'">
+                <span class="historial-envio__fecha">{{ fecha(evento.timestamp) }}</span>
+                @if (evento.estado) {
+                  <span class="historial-envio__estado">{{ estadoLegible(evento.estado) }}</span>
+                }
+                @if (evento.estado === 'FALLIDO') {
+                  <strong class="historial-envio__motivo">No se pudo entregar: {{ evento.descripcion }}</strong>
+                } @else {
+                  <span class="historial-envio__descripcion">{{ evento.descripcion }}</span>
+                }
+              </li>
+            }
+          </ol>
+        }
       </div>
     </section>
   }
@@ -178,6 +207,49 @@
               <span class="campo__error">Escribe al menos 3 caracteres.</span>
             }
           </label>
+
+          <fieldset class="campo">
+            <legend>¿Quién recibe?</legend>
+
+            <label for="destinatario-nombre">Nombre de quien recibe</label>
+            <input
+              id="destinatario-nombre"
+              class="input"
+              formControlName="destinatarioNombre"
+              autocomplete="name"
+              [attr.aria-invalid]="invalido('destinatarioNombre')"
+            />
+            @if (invalido('destinatarioNombre')) {
+              <span class="campo__error" role="alert">Escribe el nombre de quien recibe (máximo 100 caracteres).</span>
+            }
+
+            <label for="destinatario-telefono">Teléfono de contacto</label>
+            <input
+              id="destinatario-telefono"
+              class="input"
+              type="tel"
+              autocomplete="tel"
+              formControlName="destinatarioTelefono"
+              placeholder="+56 9 1234 5678"
+              [attr.aria-invalid]="invalido('destinatarioTelefono')"
+            />
+            @if (invalido('destinatarioTelefono')) {
+              <span class="campo__error" role="alert">Escribe un celular chileno válido, por ejemplo +56 9 1234 5678.</span>
+            }
+
+            <label for="indicaciones-entrega">Indicaciones de entrega (opcional)</label>
+            <textarea
+              id="indicaciones-entrega"
+              class="textarea"
+              rows="2"
+              formControlName="indicacionesEntrega"
+              placeholder="Ej.: depto 302, dejar en conserjería"
+              [attr.aria-invalid]="invalido('indicacionesEntrega')"
+            ></textarea>
+            @if (invalido('indicacionesEntrega')) {
+              <span class="campo__error" role="alert">Usa un máximo de 200 caracteres.</span>
+            }
+          </fieldset>
 
           <button type="button" class="btn btn--primario btn--bloque" (click)="continuar()">
             Continuar con peso y valor

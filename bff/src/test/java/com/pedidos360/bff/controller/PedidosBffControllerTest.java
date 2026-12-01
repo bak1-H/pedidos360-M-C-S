@@ -75,6 +75,9 @@ class PedidosBffControllerTest {
         return new CrearPedidoRequest(
                 "Origen 123",
                 "Destino 456",
+                "Ana Perez",
+                "+56912345678",
+                null,
                 List.of(new DetallePedidoDto("Item", 1, BigDecimal.TEN)),
                 new PaqueteDto(BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, "CAJA"));
     }
@@ -86,13 +89,28 @@ class PedidosBffControllerTest {
         when(jwtDecoder.decode(anyString())).thenReturn(tokenDe("oid-cliente", List.of("CLIENTE")));
         when(usuariosClient.resolverUsuarioInternoId(any())).thenReturn(clienteId);
         when(pedidosClient.crear(any(), any())).thenReturn(new PedidoResponseDto(
-                UUID.randomUUID(), clienteId, "CREADO", "Origen 123", "Destino 456", null, List.of(), null));
+                UUID.randomUUID(), clienteId, "CREADO", "Origen 123", "Destino 456", "Ana", "+56912345678", null, null, null, null, null, null, List.of(), null));
 
         mockMvc.perform(post("/bff/pedidos")
                         .header(HttpHeaders.AUTHORIZATION, AUTORIZACION)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(pedidoValido())))
                 .andExpect(status().isCreated());
+    }
+
+    @Test
+    @DisplayName("POST /bff/pedidos sin telefono del destinatario recibe 400")
+    void pedidoSinTelefonoRecibe400() throws Exception {
+        when(jwtDecoder.decode(anyString())).thenReturn(tokenDe("oid-cliente", List.of("CLIENTE")));
+        CrearPedidoRequest base = pedidoValido();
+        CrearPedidoRequest sinTelefono = new CrearPedidoRequest(base.direccionOrigen(), base.direccionDestino(),
+                base.destinatarioNombre(), null, null, base.detalles(), base.paquete());
+
+        mockMvc.perform(post("/bff/pedidos")
+                        .header(HttpHeaders.AUTHORIZATION, AUTORIZACION)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(sinTelefono)))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
@@ -103,7 +121,7 @@ class PedidosBffControllerTest {
         when(jwtDecoder.decode(anyString())).thenReturn(tokenDe("oid-cliente", List.of("CLIENTE")));
         when(usuariosClient.resolverUsuarioInternoId(any())).thenReturn(clienteId);
         when(pedidosClient.buscarPorId(any(), any())).thenReturn(Optional.of(new PedidoResponseDto(
-                pedidoId, clienteId, "CREADO", "Origen", "Destino", null, List.of(), null)));
+                pedidoId, clienteId, "CREADO", "Origen", "Destino", "Ana", "+56912345678", null, null, null, null, null, null, List.of(), null)));
         when(enviosClient.buscarPorPedido(any(), any())).thenReturn(Optional.empty());
 
         mockMvc.perform(get("/bff/pedidos/{id}", pedidoId).header(HttpHeaders.AUTHORIZATION, AUTORIZACION))
@@ -117,7 +135,7 @@ class PedidosBffControllerTest {
         when(jwtDecoder.decode(anyString())).thenReturn(tokenDe("oid-otro-cliente", List.of("CLIENTE")));
         when(usuariosClient.resolverUsuarioInternoId(any())).thenReturn(UUID.randomUUID());
         when(pedidosClient.buscarPorId(any(), any())).thenReturn(Optional.of(new PedidoResponseDto(
-                pedidoId, UUID.randomUUID(), "CREADO", "Origen", "Destino", null, List.of(), null)));
+                pedidoId, UUID.randomUUID(), "CREADO", "Origen", "Destino", "Ana", "+56912345678", null, null, null, null, null, null, List.of(), null)));
 
         mockMvc.perform(get("/bff/pedidos/{id}", pedidoId).header(HttpHeaders.AUTHORIZATION, AUTORIZACION))
                 .andExpect(status().isForbidden());
@@ -131,9 +149,9 @@ class PedidosBffControllerTest {
         when(jwtDecoder.decode(anyString())).thenReturn(tokenDe("oid-repartidor", List.of("REPARTIDOR")));
         when(usuariosClient.resolverUsuarioInternoId(any())).thenReturn(repartidorId);
         when(pedidosClient.buscarPorId(any(), any())).thenReturn(Optional.of(new PedidoResponseDto(
-                pedidoId, UUID.randomUUID(), "EN_CAMINO", "Origen", "Destino", null, List.of(), null)));
+                pedidoId, UUID.randomUUID(), "EN_CAMINO", "Origen", "Destino", "Ana", "+56912345678", null, null, null, null, null, null, List.of(), null)));
         when(enviosClient.buscarPorPedido(any(), any())).thenReturn(Optional.of(new EnvioResponseDto(
-                UUID.randomUUID(), pedidoId, repartidorId, "EN_CAMINO", null, null)));
+                UUID.randomUUID(), pedidoId, repartidorId, "EN_CAMINO", null, null, List.of())));
 
         mockMvc.perform(get("/bff/pedidos/{id}", pedidoId).header(HttpHeaders.AUTHORIZATION, AUTORIZACION))
                 .andExpect(status().isOk());
@@ -146,9 +164,9 @@ class PedidosBffControllerTest {
         when(jwtDecoder.decode(anyString())).thenReturn(tokenDe("oid-repartidor", List.of("REPARTIDOR")));
         when(usuariosClient.resolverUsuarioInternoId(any())).thenReturn(UUID.randomUUID());
         when(pedidosClient.buscarPorId(any(), any())).thenReturn(Optional.of(new PedidoResponseDto(
-                pedidoId, UUID.randomUUID(), "EN_CAMINO", "Origen", "Destino", null, List.of(), null)));
+                pedidoId, UUID.randomUUID(), "EN_CAMINO", "Origen", "Destino", "Ana", "+56912345678", null, null, null, null, null, null, List.of(), null)));
         when(enviosClient.buscarPorPedido(any(), any())).thenReturn(Optional.of(new EnvioResponseDto(
-                UUID.randomUUID(), pedidoId, UUID.randomUUID(), "EN_CAMINO", null, null)));
+                UUID.randomUUID(), pedidoId, UUID.randomUUID(), "EN_CAMINO", null, null, List.of())));
 
         mockMvc.perform(get("/bff/pedidos/{id}", pedidoId).header(HttpHeaders.AUTHORIZATION, AUTORIZACION))
                 .andExpect(status().isForbidden());
@@ -160,7 +178,7 @@ class PedidosBffControllerTest {
         UUID pedidoId = UUID.randomUUID();
         when(jwtDecoder.decode(anyString())).thenReturn(tokenDe("oid-admin", List.of("ADMIN")));
         when(pedidosClient.buscarPorId(any(), any())).thenReturn(Optional.of(new PedidoResponseDto(
-                pedidoId, UUID.randomUUID(), "CREADO", "Origen", "Destino", null, List.of(), null)));
+                pedidoId, UUID.randomUUID(), "CREADO", "Origen", "Destino", "Ana", "+56912345678", null, null, null, null, null, null, List.of(), null)));
         when(enviosClient.buscarPorPedido(any(), any())).thenReturn(Optional.empty());
 
         mockMvc.perform(get("/bff/pedidos/{id}", pedidoId).header(HttpHeaders.AUTHORIZATION, AUTORIZACION))

@@ -8,6 +8,8 @@ import com.pedidos360.pedidos.event.PedidoCreadoEvent;
 import com.pedidos360.pedidos.event.PedidoEstadoCambiadoEvent;
 import com.pedidos360.pedidos.model.EstadoPedido;
 import com.pedidos360.pedidos.model.TipoPaquete;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -44,7 +46,7 @@ class PedidoKafkaPublisherTest {
 
     private PedidoResponseDTO pedido(EstadoPedido estado) {
         return new PedidoResponseDTO(pedidoId, clienteId, estado, "Calle Origen 123", "Calle Falsa 456",
-                LocalDateTime.now(),
+                "Ana Perez", "+56912345678", "Depto 302", -33.4, -70.6, -33.5, -70.7, LocalDateTime.now(),
                 List.of(new DetallePedidoDTO("Teclado", 2, new BigDecimal("15000")),
                         new DetallePedidoDTO("Mouse", 1, new BigDecimal("8000"))),
                 new PaqueteDTO(new BigDecimal("1.5"), BigDecimal.TEN, BigDecimal.TEN, BigDecimal.TEN, TipoPaquete.CAJA));
@@ -74,6 +76,15 @@ class PedidoKafkaPublisherTest {
         assertThat(evento.tipoPaquete()).isEqualTo("CAJA");
         assertThat(evento.pesoKg()).isEqualByComparingTo("1.5");
         assertThat(evento.items()).extracting(ItemPedidoEvento::descripcion).containsExactly("Teclado", "Mouse");
+    }
+
+    @Test
+    void elEventoNoExponeLosDatosDelDestinatario() throws Exception {
+        PedidoEventoKafka evento = PedidoEventoKafka.de("PEDIDO_CREADO", pedido(EstadoPedido.CREADO));
+
+        String json = new ObjectMapper().registerModule(new JavaTimeModule()).writeValueAsString(evento);
+
+        assertThat(json).doesNotContain("destinatario", "indicaciones", "+56912345678", "Ana Perez", "Depto 302", "latitud", "longitud");
     }
 
     @Test

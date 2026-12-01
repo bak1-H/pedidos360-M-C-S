@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -39,11 +40,14 @@ public class PedidoService {
     }
 
     @Transactional
-    public PedidoResponseDTO crear(PedidoRequestDTO request) {
+    public PedidoResponseDTO crear(PedidoRequestDTO request, Geocodificacion origen, Geocodificacion destino) {
         Pedido pedido = new Pedido();
         pedido.setClienteId(request.clienteId());
         pedido.setDireccionOrigen(request.direccionOrigen());
         pedido.setDireccionDestino(request.direccionDestino());
+        aplicarCoordenadasOrigen(pedido, origen);
+        aplicarCoordenadasDestino(pedido, destino);
+        aplicarDestinatario(pedido, request.destinatarioNombre(), request.destinatarioTelefono(), request.indicacionesEntrega());
 
         agregarDetalles(pedido, request.detalles());
 
@@ -58,15 +62,22 @@ public class PedidoService {
     }
 
     @Transactional
-    public PedidoResponseDTO actualizar(UUID id, ActualizarPedidoDTO request) {
+    public PedidoResponseDTO actualizar(UUID id, ActualizarPedidoDTO request, Geocodificacion origen, Geocodificacion destino) {
         Pedido pedido = pedidoRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new EntityNotFoundException("Pedido no encontrado: " + id));
         if (pedido.getEstado() != EstadoPedido.CREADO) {
             throw new OperacionNoPermitidaException(
                     "Solo se puede editar un pedido en estado CREADO, estado actual: " + pedido.getEstado());
         }
-        pedido.setDireccionOrigen(request.direccionOrigen());
-        pedido.setDireccionDestino(request.direccionDestino());
+        if (origen != null || !Objects.equals(pedido.getDireccionOrigen(), request.direccionOrigen())) {
+            pedido.setDireccionOrigen(request.direccionOrigen());
+            aplicarCoordenadasOrigen(pedido, origen);
+        }
+        if (destino != null || !Objects.equals(pedido.getDireccionDestino(), request.direccionDestino())) {
+            pedido.setDireccionDestino(request.direccionDestino());
+            aplicarCoordenadasDestino(pedido, destino);
+        }
+        aplicarDestinatario(pedido, request.destinatarioNombre(), request.destinatarioTelefono(), request.indicacionesEntrega());
         pedido.getDetalles().clear();
         agregarDetalles(pedido, request.detalles());
         aplicarPaquete(pedido.getPaquete(), request.paquete());
@@ -82,6 +93,22 @@ public class PedidoService {
                     "Solo se puede eliminar un pedido en estado CREADO o CANCELADO, estado actual: " + pedido.getEstado());
         }
         pedidoRepository.delete(pedido);
+    }
+
+    private void aplicarCoordenadasOrigen(Pedido pedido, Geocodificacion geocodificacion) {
+        pedido.setLatitudOrigen(geocodificacion == null ? null : geocodificacion.latitud());
+        pedido.setLongitudOrigen(geocodificacion == null ? null : geocodificacion.longitud());
+    }
+
+    private void aplicarCoordenadasDestino(Pedido pedido, Geocodificacion geocodificacion) {
+        pedido.setLatitudDestino(geocodificacion == null ? null : geocodificacion.latitud());
+        pedido.setLongitudDestino(geocodificacion == null ? null : geocodificacion.longitud());
+    }
+
+    private void aplicarDestinatario(Pedido pedido, String nombre, String telefono, String indicaciones) {
+        pedido.setDestinatarioNombre(nombre);
+        pedido.setDestinatarioTelefono(telefono);
+        pedido.setIndicacionesEntrega(indicaciones);
     }
 
     private void agregarDetalles(Pedido pedido, List<DetallePedidoDTO> detalles) {

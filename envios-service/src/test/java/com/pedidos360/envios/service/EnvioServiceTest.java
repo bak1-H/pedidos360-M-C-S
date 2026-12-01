@@ -126,6 +126,22 @@ class EnvioServiceTest {
         verify(eventPublisher).publishEvent(any(EnvioEstadoCambiadoEvent.class));
     }
 
+    @Test
+    void elHistorialExponeElMotivoDeUnEnvioFallido() {
+        EnvioService service = new EnvioService(envioRepository, eventPublisher);
+        Envio existente = envioEn(EstadoEnvio.EN_TRANSITO);
+        when(envioRepository.findById(existente.getId())).thenReturn(Optional.of(existente));
+        when(envioRepository.save(existente)).thenReturn(existente);
+
+        EnvioResponseDTO response = service.cambiarEstado(
+                existente.getId(), new CambioEstadoEnvioDTO(EstadoEnvio.FALLIDO, "Nadie en casa"));
+
+        assertThat(response.historial()).hasSize(1);
+        assertThat(response.historial().get(0).estado()).isEqualTo("FALLIDO");
+        assertThat(response.historial().get(0).descripcion()).isEqualTo("Nadie en casa");
+        assertThat(response.historial().get(0).timestamp()).isNotNull();
+    }
+
     @ParameterizedTest
     @CsvSource({
             "PENDIENTE, PENDIENTE",

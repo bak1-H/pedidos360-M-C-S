@@ -75,7 +75,7 @@ class EnviosBffAdminTest {
     }
 
     private PedidoResponseDto pedidoEn(String estado) {
-        return new PedidoResponseDto(UUID.randomUUID(), UUID.randomUUID(), estado, "origen", "destino", null, null, null);
+        return new PedidoResponseDto(UUID.randomUUID(), UUID.randomUUID(), estado, "origen", "destino", "Ana", "+56912345678", null, null, null, null, null, null, null, null);
     }
 
     private String cuerpoCrear(UUID pedidoId) throws Exception {
@@ -106,7 +106,7 @@ class EnviosBffAdminTest {
         autenticarComo("ADMIN");
         UUID id = UUID.randomUUID();
         when(enviosClient.listarTodos(any())).thenReturn(List.of(
-                new EnvioResponseDto(id, UUID.randomUUID(), UUID.randomUUID(), "PENDIENTE", null, null)));
+                new EnvioResponseDto(id, UUID.randomUUID(), UUID.randomUUID(), "PENDIENTE", null, null, List.of())));
 
         mockMvc.perform(get("/bff/envios").header(HttpHeaders.AUTHORIZATION, AUTORIZACION))
                 .andExpect(status().isOk())
@@ -121,7 +121,7 @@ class EnviosBffAdminTest {
         PedidoResponseDto pedido = pedidoEn("CREADO");
         when(pedidosClient.buscarPorId(any(), any())).thenReturn(Optional.of(pedido));
         when(enviosClient.crear(any(), any())).thenReturn(
-                new EnvioResponseDto(UUID.randomUUID(), pedido.id(), UUID.randomUUID(), "PENDIENTE", null, null));
+                new EnvioResponseDto(UUID.randomUUID(), pedido.id(), UUID.randomUUID(), "PENDIENTE", null, null, List.of()));
 
         mockMvc.perform(post("/bff/envios")
                         .header(HttpHeaders.AUTHORIZATION, AUTORIZACION)

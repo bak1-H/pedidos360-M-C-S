@@ -51,6 +51,9 @@ export interface PaqueteDto {
 export interface CrearPedidoRequest {
   direccionOrigen: string;
   direccionDestino: string;
+  destinatarioNombre: string;
+  destinatarioTelefono: string;
+  indicacionesEntrega?: string | null;
   detalles: DetallePedidoDto[];
   paquete: PaqueteDto;
 }
@@ -71,11 +74,24 @@ export interface PedidoConTrackingResponse {
     estado: string;
     direccionOrigen: string;
     direccionDestino: string;
+    destinatarioNombre: string | null;
+    destinatarioTelefono: string | null;
+    indicacionesEntrega: string | null;
+    latitudOrigen: number | null;
+    longitudOrigen: number | null;
+    latitudDestino: number | null;
+    longitudDestino: number | null;
     fechaCreacion: string;
     detalles: DetallePedidoDto[];
     paquete: PaqueteDto;
   };
   envio: EnvioResponseDto | null;
+}
+
+export interface EventoEnvioDto {
+  estado: string | null;
+  descripcion: string;
+  timestamp: string;
 }
 
 export interface EnvioResponseDto {
@@ -85,6 +101,7 @@ export interface EnvioResponseDto {
   estadoEnvio: string;
   fechaAsignacion: string | null;
   fechaEntregaEstimada: string | null;
+  historial?: EventoEnvioDto[];
 }
 
 export interface EnvioRequestDto {

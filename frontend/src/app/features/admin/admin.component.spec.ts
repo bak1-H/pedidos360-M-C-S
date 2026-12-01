@@ -311,6 +311,9 @@ describe('AdminComponent', () => {
         estado: 'CREADO',
         direccionOrigen: 'Origen',
         direccionDestino: 'Destino',
+        destinatarioNombre: 'Ana Soto' as string | null,
+        destinatarioTelefono: '+56 9 1234 5678' as string | null,
+        indicacionesEntrega: null as string | null,
         fechaCreacion: '',
         detalles: [{ descripcion: 'Caja', cantidad: 2, valorDeclarado: 100 }],
         paquete: { pesoKg: 2, alturaCm: 3, anchoCm: 4, largoCm: 5, tipo: 'CAJA' as const },
@@ -408,9 +411,31 @@ describe('AdminComponent', () => {
       expect(actualizarPedido).toHaveBeenCalledWith('p1', {
         direccionOrigen: 'Nuevo origen 123',
         direccionDestino: 'Destino',
+        destinatarioNombre: 'Ana Soto',
+        destinatarioTelefono: '+56 9 1234 5678',
+        indicacionesEntrega: null,
         detalles: [{ descripcion: 'Caja', cantidad: 2, valorDeclarado: 100 }],
         paquete: { pesoKg: 2, alturaCm: 3, anchoCm: 4, largoCm: 5, tipo: 'CAJA' },
       });
+    });
+
+    it('loads an old pedido without contact data as empty fields and refuses to save it until they are filled', async () => {
+      const actualizarPedido = vi.fn(() => of(pedido('p1')));
+      const antiguo = {
+        ...detalle,
+        pedido: { ...detalle.pedido, destinatarioNombre: null, destinatarioTelefono: null, indicacionesEntrega: null },
+      };
+      const fixture = crear({ ...bffBase(), obtenerPedido: (() => of(antiguo)) as never, actualizarPedido });
+      let raiz = await estabilizar(fixture);
+
+      raiz = await pulsar(fixture, botones(raiz, 'Editar')[0]);
+
+      const nombre = raiz.querySelector('input[formControlName="destinatarioNombre"]') as HTMLInputElement;
+      expect(nombre.value).toBe('');
+      (raiz.querySelector('form.form-grid.page-card-soft') as HTMLFormElement).dispatchEvent(new Event('submit'));
+      await estabilizar(fixture);
+
+      expect(actualizarPedido).not.toHaveBeenCalled();
     });
   });
 });

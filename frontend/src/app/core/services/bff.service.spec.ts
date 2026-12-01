@@ -23,6 +23,9 @@ describe('BffService', () => {
     const request: CrearPedidoRequest = {
       direccionOrigen: 'Origen 1',
       direccionDestino: 'Destino 2',
+      destinatarioNombre: 'Ana Soto',
+      destinatarioTelefono: '+56 9 1234 5678',
+      indicacionesEntrega: null,
       detalles: [{ descripcion: 'Caja', cantidad: 1, valorDeclarado: 10 }],
       paquete: { pesoKg: 1, alturaCm: 1, anchoCm: 1, largoCm: 1, tipo: 'CAJA' },
     };

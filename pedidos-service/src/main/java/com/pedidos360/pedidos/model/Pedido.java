@@ -38,6 +38,27 @@ public class Pedido {
     @Column(name = "direccion_destino", nullable = false)
     private String direccionDestino;
 
+    @Column(name = "destinatario_nombre")
+    private String destinatarioNombre;
+
+    @Column(name = "destinatario_telefono")
+    private String destinatarioTelefono;
+
+    @Column(name = "indicaciones_entrega", length = 200)
+    private String indicacionesEntrega;
+
+    @Column(name = "latitud_origen")
+    private Double latitudOrigen;
+
+    @Column(name = "longitud_origen")
+    private Double longitudOrigen;
+
+    @Column(name = "latitud_destino")
+    private Double latitudDestino;
+
+    @Column(name = "longitud_destino")
+    private Double longitudDestino;
+
     @Column(name = "envio_actual_id")
     private UUID envioActualId;
 
@@ -106,6 +127,62 @@ public class Pedido {
 
     public void setDireccionDestino(String direccionDestino) {
         this.direccionDestino = direccionDestino;
+    }
+
+    public String getDestinatarioNombre() {
+        return destinatarioNombre;
+    }
+
+    public void setDestinatarioNombre(String destinatarioNombre) {
+        this.destinatarioNombre = destinatarioNombre;
+    }
+
+    public String getDestinatarioTelefono() {
+        return destinatarioTelefono;
+    }
+
+    public void setDestinatarioTelefono(String destinatarioTelefono) {
+        this.destinatarioTelefono = destinatarioTelefono;
+    }
+
+    public String getIndicacionesEntrega() {
+        return indicacionesEntrega;
+    }
+
+    public void setIndicacionesEntrega(String indicacionesEntrega) {
+        this.indicacionesEntrega = indicacionesEntrega;
+    }
+
+    public Double getLatitudOrigen() {
+        return latitudOrigen;
+    }
+
+    public void setLatitudOrigen(Double latitudOrigen) {
+        this.latitudOrigen = latitudOrigen;
+    }
+
+    public Double getLongitudOrigen() {
+        return longitudOrigen;
+    }
+
+    public void setLongitudOrigen(Double longitudOrigen) {
+        this.longitudOrigen = longitudOrigen;
+    }
+
+    public Double getLatitudDestino() {
+        return latitudDestino;
+    }
+
+    public void setLatitudDestino(Double latitudDestino) {
+        this.latitudDestino = latitudDestino;
+    }
+
+    public Double getLongitudDestino() {
+        return longitudDestino;
+    }
+
+    public void setLongitudDestino(Double longitudDestino) {
+        this.longitudDestino = longitudDestino;
     }
 
     public LocalDateTime getFechaCreacion() {

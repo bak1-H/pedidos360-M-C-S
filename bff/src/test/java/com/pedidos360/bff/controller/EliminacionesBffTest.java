@@ -88,6 +88,9 @@ class EliminacionesBffTest {
         return objectMapper.writeValueAsString(new CrearPedidoRequest(
                 "Origen 123",
                 "Destino 456",
+                "Ana Perez",
+                "+56912345678",
+                null,
                 List.of(new DetallePedidoDto("Item", 1, BigDecimal.TEN)),
                 new PaqueteDto(BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, "CAJA")));
     }
@@ -110,7 +113,7 @@ class EliminacionesBffTest {
         autenticarComo("ADMIN");
         UUID id = UUID.randomUUID();
         when(enviosClient.buscarPorPedido(eq(id), any())).thenReturn(Optional.of(new EnvioResponseDto(
-                UUID.randomUUID(), id, UUID.randomUUID(), "PENDIENTE", null, null)));
+                UUID.randomUUID(), id, UUID.randomUUID(), "PENDIENTE", null, null, List.of())));
 
         mockMvc.perform(delete("/bff/pedidos/{id}", id).header(HttpHeaders.AUTHORIZATION, AUTORIZACION))
                 .andExpect(status().isConflict())
@@ -161,7 +164,7 @@ class EliminacionesBffTest {
         autenticarComo("ADMIN");
         UUID id = UUID.randomUUID();
         when(pedidosClient.actualizar(eq(id), any(), any())).thenReturn(new PedidoResponseDto(
-                id, UUID.randomUUID(), "CREADO", "Origen 123", "Destino 456", null, List.of(), null));
+                id, UUID.randomUUID(), "CREADO", "Origen 123", "Destino 456", "Ana", "+56912345678", null, null, null, null, null, null, List.of(), null));
 
         mockMvc.perform(put("/bff/pedidos/{id}", id)
                         .header(HttpHeaders.AUTHORIZATION, AUTORIZACION)

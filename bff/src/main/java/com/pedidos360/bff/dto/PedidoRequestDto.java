@@ -7,6 +7,9 @@ public record PedidoRequestDto(
         UUID clienteId,
         String direccionOrigen,
         String direccionDestino,
+        String destinatarioNombre,
+        String destinatarioTelefono,
+        String indicacionesEntrega,
         List<DetallePedidoDto> detalles,
         PaqueteDto paquete) {
 
@@ -15,6 +18,9 @@ public record PedidoRequestDto(
                 clienteId,
                 request.direccionOrigen(),
                 request.direccionDestino(),
+                request.destinatarioNombre(),
+                request.destinatarioTelefono(),
+                request.indicacionesEntrega(),
                 request.detalles(),
                 request.paquete());
     }

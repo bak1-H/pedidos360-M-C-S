@@ -5,10 +5,13 @@ import { AuthService } from '../../core/auth/auth.service';
 import {
   BffService,
   CrearPedidoRequest,
+  EventoEnvioDto,
   PedidoConTrackingResponse,
   PedidoResponseDto,
 } from '../../core/services/bff.service';
 import { cargaEncolada } from '../../shared/carga-encolada';
+import { PATRON_TELEFONO } from '../../shared/contacto';
+import { MapaEntregaComponent } from '../../shared/mapa-entrega/mapa-entrega.component';
 import { etiquetaEstado, fechaLegible, referenciaCorta } from '../../shared/referencia';
 import {
   EnviosCargados,
@@ -27,7 +30,7 @@ interface Parada {
 @Component({
   selector: 'app-pedidos',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, MapaEntregaComponent],
   templateUrl: './pedidos.component.html',
   styleUrl: './pedidos.component.scss',
 })
@@ -104,6 +107,9 @@ export class PedidosComponent {
     direccionOrigen: ['', [Validators.required, Validators.minLength(5)]],
     direccionDestino: ['', [Validators.required, Validators.minLength(5)]],
     descripcion: ['', [Validators.required, Validators.minLength(3)]],
+    destinatarioNombre: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(100)]],
+    destinatarioTelefono: ['', [Validators.required, Validators.pattern(PATRON_TELEFONO)]],
+    indicacionesEntrega: ['', [Validators.maxLength(200)]],
     cantidad: [1, [Validators.required, Validators.min(1)]],
     valorDeclarado: [15000, [Validators.required, Validators.min(0)]],
     pesoKg: [1, [Validators.required, Validators.min(0.1)]],
@@ -145,7 +151,15 @@ export class PedidosComponent {
   }
 
   continuar(): void {
-    const campos = ['tipoPaquete', 'direccionOrigen', 'direccionDestino', 'descripcion'] as const;
+    const campos = [
+      'tipoPaquete',
+      'direccionOrigen',
+      'direccionDestino',
+      'destinatarioNombre',
+      'destinatarioTelefono',
+      'indicacionesEntrega',
+      'descripcion',
+    ] as const;
     campos.forEach((campo) => this.pedidoForm.controls[campo].markAsTouched());
 
     if (campos.some((campo) => this.pedidoForm.controls[campo].invalid)) {
@@ -159,7 +173,15 @@ export class PedidosComponent {
     this.paso.set(1);
   }
 
-  invalido(campo: 'direccionOrigen' | 'direccionDestino' | 'descripcion'): boolean {
+  invalido(
+    campo:
+      | 'direccionOrigen'
+      | 'direccionDestino'
+      | 'descripcion'
+      | 'destinatarioNombre'
+      | 'destinatarioTelefono'
+      | 'indicacionesEntrega',
+  ): boolean {
     const control = this.pedidoForm.controls[campo];
     return control.touched && control.invalid;
   }
@@ -255,6 +277,9 @@ export class PedidosComponent {
     const request: CrearPedidoRequest = {
       direccionOrigen: raw.direccionOrigen,
       direccionDestino: raw.direccionDestino,
+      destinatarioNombre: raw.destinatarioNombre.trim(),
+      destinatarioTelefono: raw.destinatarioTelefono.trim(),
+      indicacionesEntrega: raw.indicacionesEntrega.trim() || null,
       detalles: [
         {
           descripcion: raw.descripcion,
@@ -277,6 +302,9 @@ export class PedidosComponent {
         direccionOrigen: '',
         direccionDestino: '',
         descripcion: '',
+        destinatarioNombre: '',
+        destinatarioTelefono: '',
+        indicacionesEntrega: '',
         cantidad: 1,
         valorDeclarado: 15000,
         pesoKg: 1,
@@ -310,6 +338,10 @@ export class PedidosComponent {
     } finally {
       this.cargandoDetalle.set(false);
     }
+  }
+
+  historialDe(detalle: PedidoConTrackingResponse): EventoEnvioDto[] {
+    return detalle.envio?.historial ?? [];
   }
 
   cerrarDetalle(): void {
