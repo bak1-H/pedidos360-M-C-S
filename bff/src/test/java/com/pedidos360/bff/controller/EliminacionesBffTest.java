@@ -92,7 +92,7 @@ class EliminacionesBffTest {
                 "+56912345678",
                 null,
                 List.of(new DetallePedidoDto("Item", 1, BigDecimal.TEN)),
-                new PaqueteDto(BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, "CAJA")));
+                new PaqueteDto(BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, "CAJA"), null, null, null, null));
     }
 
     @Test

@@ -23,7 +23,7 @@ class PedidoRequestDTOValidacionTest {
     private PedidoRequestDTO request(String nombre, String telefono, String indicaciones) {
         return new PedidoRequestDTO(UUID.randomUUID(), "Origen", "Destino", nombre, telefono, indicaciones,
                 List.of(new DetallePedidoDTO("Notebook", 1, BigDecimal.TEN)),
-                new PaqueteDTO(BigDecimal.ONE, BigDecimal.TEN, BigDecimal.TEN, BigDecimal.TEN, TipoPaquete.CAJA));
+                new PaqueteDTO(BigDecimal.ONE, BigDecimal.TEN, BigDecimal.TEN, BigDecimal.TEN, TipoPaquete.CAJA), null, null, null, null);
     }
 
     private Set<String> camposInvalidos(PedidoRequestDTO request) {
@@ -66,8 +66,18 @@ class PedidoRequestDTOValidacionTest {
     void actualizarAplicaLasMismasReglas() {
         ActualizarPedidoDTO actualizar = new ActualizarPedidoDTO("O", "D", "Ana", "12345", null,
                 List.of(new DetallePedidoDTO("N", 1, BigDecimal.TEN)),
-                new PaqueteDTO(BigDecimal.ONE, BigDecimal.TEN, BigDecimal.TEN, BigDecimal.TEN, TipoPaquete.CAJA));
+                new PaqueteDTO(BigDecimal.ONE, BigDecimal.TEN, BigDecimal.TEN, BigDecimal.TEN, TipoPaquete.CAJA), null, null, null, null);
 
         assertThat(validator.validate(actualizar)).hasSize(1);
+    }
+
+    @Test
+    void rechazaCoordenadasFueraDeRango() {
+        PedidoRequestDTO fueraDeRango = new PedidoRequestDTO(UUID.randomUUID(), "Origen", "Destino", "Ana", "912345678", null,
+                List.of(new DetallePedidoDTO("Notebook", 1, BigDecimal.TEN)),
+                new PaqueteDTO(BigDecimal.ONE, BigDecimal.TEN, BigDecimal.TEN, BigDecimal.TEN, TipoPaquete.CAJA),
+                -91.0, 181.0, 90.0, -180.0);
+
+        assertThat(camposInvalidos(fueraDeRango)).containsExactlyInAnyOrder("latitudOrigen", "longitudOrigen");
     }
 }

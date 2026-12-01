@@ -58,7 +58,7 @@ class PedidoServiceTest {
                 "+56 9 1234 5678",
                 "Depto 302",
                 List.of(new DetallePedidoDTO("Notebook", 1, BigDecimal.valueOf(500000))),
-                new PaqueteDTO(BigDecimal.valueOf(2.5), BigDecimal.TEN, BigDecimal.TEN, BigDecimal.TEN, TipoPaquete.CAJA)
+                new PaqueteDTO(BigDecimal.valueOf(2.5), BigDecimal.TEN, BigDecimal.TEN, BigDecimal.TEN, TipoPaquete.CAJA), null, null, null, null
         );
 
         ArgumentCaptor<Pedido> captor = ArgumentCaptor.forClass(Pedido.class);
@@ -87,7 +87,7 @@ class PedidoServiceTest {
                 "+56 9 1234 5678",
                 null,
                 List.of(new DetallePedidoDTO("Notebook", 1, BigDecimal.valueOf(500000))),
-                new PaqueteDTO(BigDecimal.valueOf(2.5), BigDecimal.TEN, BigDecimal.TEN, BigDecimal.TEN, TipoPaquete.CAJA));
+                new PaqueteDTO(BigDecimal.valueOf(2.5), BigDecimal.TEN, BigDecimal.TEN, BigDecimal.TEN, TipoPaquete.CAJA), null, null, null, null);
     }
 
     @Test
@@ -131,7 +131,7 @@ class PedidoServiceTest {
         ActualizarPedidoDTO base = actualizacion();
         ActualizarPedidoDTO soloDestino = new ActualizarPedidoDTO(
                 "Origen", base.direccionDestino(), base.destinatarioNombre(), base.destinatarioTelefono(),
-                base.indicacionesEntrega(), base.detalles(), base.paquete());
+                base.indicacionesEntrega(), base.detalles(), base.paquete(), null, null, null, null);
 
         service.actualizar(pedido.getId(), soloDestino, null,
                 new Geocodificacion(Optional.of(new Coordenadas(-33.5, -70.7))));
@@ -153,7 +153,7 @@ class PedidoServiceTest {
         ActualizarPedidoDTO base = actualizacion();
         ActualizarPedidoDTO origenDistinto = new ActualizarPedidoDTO(
                 "Origen reasignado", "Destino", base.destinatarioNombre(), base.destinatarioTelefono(),
-                base.indicacionesEntrega(), base.detalles(), base.paquete());
+                base.indicacionesEntrega(), base.detalles(), base.paquete(), null, null, null, null);
 
         service.actualizar(pedido.getId(), origenDistinto, null, null);
 
@@ -198,7 +198,7 @@ class PedidoServiceTest {
                 "912345678",
                 null,
                 List.of(new DetallePedidoDTO("Nuevo", 2, BigDecimal.TEN)),
-                new PaqueteDTO(BigDecimal.valueOf(3), BigDecimal.TEN, BigDecimal.TEN, BigDecimal.TEN, TipoPaquete.FRAGIL));
+                new PaqueteDTO(BigDecimal.valueOf(3), BigDecimal.TEN, BigDecimal.TEN, BigDecimal.TEN, TipoPaquete.FRAGIL), null, null, null, null);
     }
 
     @Test

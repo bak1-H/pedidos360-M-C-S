@@ -11,7 +11,11 @@ public record PedidoRequestDto(
         String destinatarioTelefono,
         String indicacionesEntrega,
         List<DetallePedidoDto> detalles,
-        PaqueteDto paquete) {
+        PaqueteDto paquete,
+        Double latitudOrigen,
+        Double longitudOrigen,
+        Double latitudDestino,
+        Double longitudDestino) {
 
     public static PedidoRequestDto desde(UUID clienteId, CrearPedidoRequest request) {
         return new PedidoRequestDto(
@@ -22,6 +26,10 @@ public record PedidoRequestDto(
                 request.destinatarioTelefono(),
                 request.indicacionesEntrega(),
                 request.detalles(),
-                request.paquete());
+                request.paquete(),
+                request.latitudOrigen(),
+                request.longitudOrigen(),
+                request.latitudDestino(),
+                request.longitudDestino());
     }
 }

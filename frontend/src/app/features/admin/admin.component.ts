@@ -11,6 +11,7 @@ import {
   PedidoResponseDto,
   UsuarioDto,
 } from '../../core/services/bff.service';
+import { AutocompletarDireccionComponent, Coordenadas } from '../../shared/autocompletar-direccion/autocompletar-direccion.component';
 import { cargaEncolada } from '../../shared/carga-encolada';
 import { PATRON_TELEFONO } from '../../shared/contacto';
 import { codigoDeError } from '../../shared/errores';
@@ -50,7 +51,7 @@ export interface EliminacionPendiente {
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, AutocompletarDireccionComponent],
   templateUrl: './admin.component.html',
   styleUrl: './admin.component.scss',
 })
@@ -76,6 +77,8 @@ export class AdminComponent {
   protected readonly envios = signal<EnviosPorPedido>({});
   protected readonly eliminacion = signal<EliminacionPendiente | null>(null);
   protected readonly pedidoEnEdicion = signal<string | null>(null);
+  protected readonly coordenadasOrigen = signal<Coordenadas | null>(null);
+  protected readonly coordenadasDestino = signal<Coordenadas | null>(null);
   private detallesEnEdicion: DetallePedidoDto[] = [];
   protected readonly filtro = signal<FiltroPedidos>('todos');
 
@@ -298,6 +301,8 @@ export class AdminComponent {
         largoCm: detalle.paquete.largoCm,
         tipoPaquete: detalle.paquete.tipo,
       });
+      this.coordenadasOrigen.set(null);
+      this.coordenadasDestino.set(null);
       this.pedidoEnEdicion.set(pedido.id);
     } catch {
       this.error.set('No pudimos cargar el pedido para editarlo. Intenta nuevamente.');
@@ -306,6 +311,8 @@ export class AdminComponent {
 
   cancelarEdicion(): void {
     this.pedidoEnEdicion.set(null);
+    this.coordenadasOrigen.set(null);
+    this.coordenadasDestino.set(null);
   }
 
   async guardarEdicion(): Promise<void> {
@@ -335,6 +342,10 @@ export class AdminComponent {
         largoCm: raw.largoCm,
         tipo: raw.tipoPaquete as CrearPedidoRequest['paquete']['tipo'],
       },
+      latitudOrigen: this.coordenadasOrigen()?.latitud ?? null,
+      longitudOrigen: this.coordenadasOrigen()?.longitud ?? null,
+      latitudDestino: this.coordenadasDestino()?.latitud ?? null,
+      longitudDestino: this.coordenadasDestino()?.longitud ?? null,
     };
 
     try {

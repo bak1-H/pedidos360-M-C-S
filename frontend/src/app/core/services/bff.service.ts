@@ -56,6 +56,10 @@ export interface CrearPedidoRequest {
   indicacionesEntrega?: string | null;
   detalles: DetallePedidoDto[];
   paquete: PaqueteDto;
+  latitudOrigen?: number | null;
+  longitudOrigen?: number | null;
+  latitudDestino?: number | null;
+  longitudDestino?: number | null;
 }
 
 export interface PedidoResponseDto {

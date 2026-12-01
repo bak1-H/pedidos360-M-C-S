@@ -1,0 +1,36 @@
+<input
+  class="input"
+  type="text"
+  autocomplete="off"
+  role="combobox"
+  aria-autocomplete="list"
+  [id]="inputId()"
+  [formControl]="control()"
+  [placeholder]="placeholder()"
+  [attr.aria-expanded]="expandido()"
+  [attr.aria-controls]="listaId()"
+  [attr.aria-activedescendant]="opcionActivaId()"
+  (input)="alEscribir($any($event.target).value)"
+  (keydown)="alPresionarTecla($event)"
+  (blur)="descartar()"
+/>
+<div class="autocompletar__panel" [hidden]="!expandido()" (mousedown)="$event.preventDefault()">
+  <ul class="autocompletar__lista" role="listbox" [id]="listaId()" aria-label="Sugerencias de direcciones">
+    @for (sugerencia of sugerencias(); track $index) {
+      <li
+        class="autocompletar__opcion"
+        role="option"
+        [id]="opcionId($index)"
+        [class.autocompletar__opcion--activa]="$index === activa()"
+        [attr.aria-selected]="$index === activa()"
+        (click)="elegir(sugerencia)"
+      >
+        {{ sugerencia.etiqueta }}
+      </li>
+    }
+  </ul>
+  <p class="autocompletar__atribucion">Sugerencias de direcciones: © OpenStreetMap contributors</p>
+</div>
+<p class="visually-hidden" aria-live="polite">
+  {{ expandido() ? sugerencias().length + (sugerencias().length === 1 ? ' sugerencia disponible' : ' sugerencias disponibles') : '' }}
+</p>

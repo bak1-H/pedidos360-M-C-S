@@ -1,4 +1,5 @@
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Subject, of, throwError } from 'rxjs';
@@ -40,6 +41,8 @@ function crear(bff: Partial<BffService>) {
     imports: [AdminComponent],
     providers: [
       provideRouter([]),
+      provideHttpClient(),
+      provideHttpClientTesting(),
       { provide: AuthService, useValue: authAdmin },
       { provide: BffService, useValue: bff },
     ],
@@ -400,7 +403,7 @@ describe('AdminComponent', () => {
 
       raiz = await pulsar(fixture, botones(raiz, 'Editar')[0]);
 
-      const origen = raiz.querySelector('input[formControlName="direccionOrigen"]') as HTMLInputElement;
+      const origen = raiz.querySelector('#edicion-origen') as HTMLInputElement;
       expect(origen.value).toBe('Origen');
       origen.value = 'Nuevo origen 123';
       origen.dispatchEvent(new Event('input'));
@@ -416,6 +419,10 @@ describe('AdminComponent', () => {
         indicacionesEntrega: null,
         detalles: [{ descripcion: 'Caja', cantidad: 2, valorDeclarado: 100 }],
         paquete: { pesoKg: 2, alturaCm: 3, anchoCm: 4, largoCm: 5, tipo: 'CAJA' },
+        latitudOrigen: null,
+        longitudOrigen: null,
+        latitudDestino: null,
+        longitudDestino: null,
       });
     });
 

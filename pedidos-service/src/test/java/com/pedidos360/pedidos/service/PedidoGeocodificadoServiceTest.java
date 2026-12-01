@@ -66,7 +66,7 @@ class PedidoGeocodificadoServiceTest {
     void crearGuardaConCoordenadasVaciasSiElGeocodificadorNoEncuentraNada() {
         when(geocodificador.buscar(any())).thenReturn(Optional.empty());
         PedidoRequestDTO request = new PedidoRequestDTO(
-                UUID.randomUUID(), "Origen", "Destino", "Ana", "912345678", null, detalles(), paquete());
+                UUID.randomUUID(), "Origen", "Destino", "Ana", "912345678", null, detalles(), paquete(), null, null, null, null);
 
         service().crear(request);
 
@@ -82,7 +82,7 @@ class PedidoGeocodificadoServiceTest {
         Pedido pedido = pedidoGuardado();
         when(pedidoRepository.findById(pedido.getId())).thenReturn(Optional.of(pedido));
         ActualizarPedidoDTO request = new ActualizarPedidoDTO(
-                "Origen", "Destino", "Ana", "912345678", null, detalles(), paquete());
+                "Origen", "Destino", "Ana", "912345678", null, detalles(), paquete(), null, null, null, null);
 
         service().actualizar(pedido.getId(), request);
 
@@ -96,7 +96,7 @@ class PedidoGeocodificadoServiceTest {
         when(pedidoRepository.findById(pedido.getId())).thenReturn(Optional.of(pedido));
         when(geocodificador.buscar("Nuevo destino")).thenReturn(Optional.of(new Coordenadas(-33.5, -70.7)));
         ActualizarPedidoDTO request = new ActualizarPedidoDTO(
-                "Origen", "Nuevo destino", "Ana", "912345678", null, detalles(), paquete());
+                "Origen", "Nuevo destino", "Ana", "912345678", null, detalles(), paquete(), null, null, null, null);
 
         service().actualizar(pedido.getId(), request);
 
@@ -111,11 +111,56 @@ class PedidoGeocodificadoServiceTest {
         UUID id = UUID.randomUUID();
         when(pedidoRepository.findById(id)).thenReturn(Optional.empty());
         ActualizarPedidoDTO request = new ActualizarPedidoDTO(
-                "Origen", "Destino", "Ana", "912345678", null, detalles(), paquete());
+                "Origen", "Destino", "Ana", "912345678", null, detalles(), paquete(), null, null, null, null);
 
         assertThatThrownBy(() -> service().actualizar(id, request)).isInstanceOf(EntityNotFoundException.class);
 
         verifyNoInteractions(geocodificador);
         verify(pedidoService, never()).actualizar(any(), any(), any(), any());
+    }
+
+    @Test
+    void crearUsaLasCoordenadasEntregadasSinInvocarAlGeocodificador() {
+        PedidoRequestDTO request = new PedidoRequestDTO(
+                UUID.randomUUID(), "Origen", "Destino", "Ana", "912345678", null, detalles(), paquete(),
+                -33.4, -70.6, -33.5, -70.7);
+
+        service().crear(request);
+
+        verifyNoInteractions(geocodificador);
+        verify(pedidoService).crear(request,
+                new Geocodificacion(Optional.of(new Coordenadas(-33.4, -70.6))),
+                new Geocodificacion(Optional.of(new Coordenadas(-33.5, -70.7))));
+    }
+
+    @Test
+    void crearGeocodificaElPuntoCuyoParDeCoordenadasEstaIncompleto() {
+        when(geocodificador.buscar("Destino")).thenReturn(Optional.of(new Coordenadas(-33.9, -70.9)));
+        PedidoRequestDTO request = new PedidoRequestDTO(
+                UUID.randomUUID(), "Origen", "Destino", "Ana", "912345678", null, detalles(), paquete(),
+                -33.4, -70.6, -33.5, null);
+
+        service().crear(request);
+
+        verify(geocodificador).buscar("Destino");
+        verifyNoMoreInteractions(geocodificador);
+        verify(pedidoService).crear(request,
+                new Geocodificacion(Optional.of(new Coordenadas(-33.4, -70.6))),
+                new Geocodificacion(Optional.of(new Coordenadas(-33.9, -70.9))));
+    }
+
+    @Test
+    void actualizarIgnoraLasCoordenadasEntregadasSiLaDireccionNoCambio() {
+        Pedido pedido = pedidoGuardado();
+        when(pedidoRepository.findById(pedido.getId())).thenReturn(Optional.of(pedido));
+        ActualizarPedidoDTO request = new ActualizarPedidoDTO(
+                "Origen", "Nuevo destino", "Ana", "912345678", null, detalles(), paquete(),
+                -33.4, -70.6, -33.5, -70.7);
+
+        service().actualizar(pedido.getId(), request);
+
+        verifyNoInteractions(geocodificador);
+        verify(pedidoService).actualizar(pedido.getId(), request, null,
+                new Geocodificacion(Optional.of(new Coordenadas(-33.5, -70.7))));
     }
 }

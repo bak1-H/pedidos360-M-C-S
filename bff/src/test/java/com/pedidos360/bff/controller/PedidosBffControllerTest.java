@@ -8,10 +8,12 @@ import com.pedidos360.bff.dto.CrearPedidoRequest;
 import com.pedidos360.bff.dto.DetallePedidoDto;
 import com.pedidos360.bff.dto.EnvioResponseDto;
 import com.pedidos360.bff.dto.PaqueteDto;
+import com.pedidos360.bff.dto.PedidoRequestDto;
 import com.pedidos360.bff.dto.PedidoResponseDto;
 import com.pedidos360.bff.dto.UsuarioDto;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -28,8 +30,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -79,7 +83,7 @@ class PedidosBffControllerTest {
                 "+56912345678",
                 null,
                 List.of(new DetallePedidoDto("Item", 1, BigDecimal.TEN)),
-                new PaqueteDto(BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, "CAJA"));
+                new PaqueteDto(BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, "CAJA"), null, null, null, null);
     }
 
     @Test
@@ -104,13 +108,56 @@ class PedidosBffControllerTest {
         when(jwtDecoder.decode(anyString())).thenReturn(tokenDe("oid-cliente", List.of("CLIENTE")));
         CrearPedidoRequest base = pedidoValido();
         CrearPedidoRequest sinTelefono = new CrearPedidoRequest(base.direccionOrigen(), base.direccionDestino(),
-                base.destinatarioNombre(), null, null, base.detalles(), base.paquete());
+                base.destinatarioNombre(), null, null, base.detalles(), base.paquete(), null, null, null, null);
 
         mockMvc.perform(post("/bff/pedidos")
                         .header(HttpHeaders.AUTHORIZATION, AUTORIZACION)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(sinTelefono)))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("POST /bff/pedidos con una latitud fuera de rango recibe 400")
+    void pedidoConLatitudFueraDeRangoRecibe400() throws Exception {
+        when(jwtDecoder.decode(anyString())).thenReturn(tokenDe("oid-cliente", List.of("CLIENTE")));
+        CrearPedidoRequest base = pedidoValido();
+        CrearPedidoRequest fueraDeRango = new CrearPedidoRequest(base.direccionOrigen(), base.direccionDestino(),
+                base.destinatarioNombre(), base.destinatarioTelefono(), null, base.detalles(), base.paquete(),
+                -91.0, -70.6, null, null);
+
+        mockMvc.perform(post("/bff/pedidos")
+                        .header(HttpHeaders.AUTHORIZATION, AUTORIZACION)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(fueraDeRango)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("POST /bff/pedidos reenvia las coordenadas al servicio de pedidos")
+    void pedidoReenviaLasCoordenadas() throws Exception {
+        UUID clienteId = UUID.randomUUID();
+        when(jwtDecoder.decode(anyString())).thenReturn(tokenDe("oid-cliente", List.of("CLIENTE")));
+        when(usuariosClient.resolverUsuarioInternoId(any())).thenReturn(clienteId);
+        when(pedidosClient.crear(any(), any())).thenReturn(new PedidoResponseDto(
+                UUID.randomUUID(), clienteId, "CREADO", "Origen 123", "Destino 456", "Ana", "+56912345678", null, null, null, null, null, null, List.of(), null));
+        CrearPedidoRequest base = pedidoValido();
+        CrearPedidoRequest conCoordenadas = new CrearPedidoRequest(base.direccionOrigen(), base.direccionDestino(),
+                base.destinatarioNombre(), base.destinatarioTelefono(), null, base.detalles(), base.paquete(),
+                -33.4, -70.6, -33.5, -70.7);
+
+        mockMvc.perform(post("/bff/pedidos")
+                        .header(HttpHeaders.AUTHORIZATION, AUTORIZACION)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(conCoordenadas)))
+                .andExpect(status().isCreated());
+
+        ArgumentCaptor<PedidoRequestDto> enviado = ArgumentCaptor.forClass(PedidoRequestDto.class);
+        verify(pedidosClient).crear(enviado.capture(), any());
+        assertThat(enviado.getValue().latitudOrigen()).isEqualTo(-33.4);
+        assertThat(enviado.getValue().longitudOrigen()).isEqualTo(-70.6);
+        assertThat(enviado.getValue().latitudDestino()).isEqualTo(-33.5);
+        assertThat(enviado.getValue().longitudDestino()).isEqualTo(-70.7);
     }
 
     @Test

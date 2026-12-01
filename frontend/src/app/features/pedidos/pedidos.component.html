@@ -184,21 +184,31 @@
             }
           </fieldset>
 
-          <label class="campo">
-            Retiro en
-            <input class="input" formControlName="direccionOrigen" placeholder="Calle, número y comuna" />
+          <div class="campo">
+            <label for="pedido-origen">Retiro en</label>
+            <app-autocompletar-direccion
+              inputId="pedido-origen"
+              placeholder="Calle, número y comuna"
+              [control]="pedidoForm.controls.direccionOrigen"
+              (coordenadasCambio)="coordenadasOrigen.set($event)"
+            />
             @if (invalido('direccionOrigen')) {
               <span class="campo__error">Escribe al menos 5 caracteres.</span>
             }
-          </label>
+          </div>
 
-          <label class="campo">
-            Entrega en
-            <input class="input" formControlName="direccionDestino" placeholder="Calle, número y comuna" />
+          <div class="campo">
+            <label for="pedido-destino">Entrega en</label>
+            <app-autocompletar-direccion
+              inputId="pedido-destino"
+              placeholder="Calle, número y comuna"
+              [control]="pedidoForm.controls.direccionDestino"
+              (coordenadasCambio)="coordenadasDestino.set($event)"
+            />
             @if (invalido('direccionDestino')) {
               <span class="campo__error">Escribe al menos 5 caracteres.</span>
             }
-          </label>
+          </div>
 
           <label class="campo">
             Qué contiene
