@@ -110,6 +110,9 @@ jobs:
           mv .env.next .env
           COMPOSE="docker compose --env-file .env -f deploy/docker-compose.prod.yml"
           $COMPOSE up -d --build --remove-orphans || { sleep 60; $COMPOSE up -d --remove-orphans; }
+          docker image prune -f
+          docker builder prune -f --filter until=72h
+          df -h / | tail -n 1
           EOF
           } > "$RUNNER_TEMP/remoto.sh"
           ENCODED=$(base64 -w0 "$RUNNER_TEMP/remoto.sh")

@@ -45,13 +45,13 @@ class PedidoEventPublisherTest {
     @Test
     void elSnapshotParaKafkaNoViajaEnElPayloadDeRabbit() throws Exception {
         PedidoResponseDTO pedido = new PedidoResponseDTO(event.pedidoId(), event.clienteId(), EstadoPedido.CREADO,
-                "Origen", "Calle Falsa 456", event.fechaCreacion(), List.of(), null);
+                "Origen", "Calle Falsa 456", "Ana", "+56912345678", null, -33.4, -70.6, -33.5, -70.7, event.fechaCreacion(), List.of(), null);
         PedidoCreadoEvent conSnapshot = new PedidoCreadoEvent(
                 event.pedidoId(), event.clienteId(), "Calle Falsa 456", event.fechaCreacion(), pedido);
 
         String json = new ObjectMapper().registerModule(new JavaTimeModule()).writeValueAsString(conSnapshot);
 
-        assertThat(json).doesNotContain("\"pedido\":").contains("pedidoId");
+        assertThat(json).doesNotContain("\"pedido\":", "destinatario", "+56912345678", "latitud", "longitud").contains("pedidoId");
     }
 
     @Test

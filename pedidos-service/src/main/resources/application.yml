@@ -85,6 +85,9 @@ rabbitmq:
     dead-letter-queue: pedidos.envio.eliminado.dlq
     dead-letter-routing-key: pedidos.envio.eliminado.dlq
 
+geocoding:
+  nominatim-url: ${GEOCODING_NOMINATIM_URL:https://nominatim.openstreetmap.org}
+
 internal:
   token: ${INTERNAL_TOKEN}
 

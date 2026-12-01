@@ -19,7 +19,15 @@ const envio = (id: string, estadoEnvio: string): EnvioResponseDto => ({
   fechaEntregaEstimada: null,
 });
 
-const pedidoDe = (id: string) =>
+const contactoCompleto = {
+  destinatarioNombre: 'Ana Soto' as string | null,
+  destinatarioTelefono: '+56 9 1234 5678' as string | null,
+  indicacionesEntrega: 'Depto 302' as string | null,
+};
+
+const sinContacto = { destinatarioNombre: null, destinatarioTelefono: null, indicacionesEntrega: null };
+
+const pedidoDe = (id: string, contacto = contactoCompleto) =>
   of({
     pedido: {
       id,
@@ -27,8 +35,13 @@ const pedidoDe = (id: string) =>
       estado: 'ASIGNADO',
       direccionOrigen: 'Origen 1',
       direccionDestino: `Destino de ${id}`,
+      ...contacto,
+      latitudOrigen: null,
+      longitudOrigen: null,
+      latitudDestino: null,
+      longitudDestino: null,
       fechaCreacion: '2026-11-25T10:00:00Z',
-      detalles: [],
+      detalles: [{ descripcion: 'Notebook', cantidad: 2, valorDeclarado: 10 }],
       paquete: { pesoKg: 1.2, alturaCm: 1, anchoCm: 1, largoCm: 1, tipo: 'CAJA' as const },
     },
     envio: null,
@@ -70,6 +83,44 @@ describe('EnviosComponent', () => {
     const paradas = Array.from(raiz.querySelectorAll('.ruta .parada'));
     expect(paradas[0].textContent).toContain('Destino de p-e-pend');
     expect(paradas[1].textContent).toContain('Entregada');
+  });
+
+  it('shows who receives the delivery with a tel link, the notes and the content', async () => {
+    const raiz = await estabilizar(crear(base));
+    const cabecera = raiz.querySelector('.parada-actual') as HTMLElement;
+    const enlace = cabecera.querySelector('a') as HTMLAnchorElement;
+
+    expect(cabecera.textContent).toContain('Recibe: Ana Soto');
+    expect(cabecera.textContent).toContain('Depto 302');
+    expect(cabecera.textContent).toContain('Notebook x2');
+    expect(enlace.getAttribute('href')).toBe('tel:+56912345678');
+  });
+
+  it('shows a fallback when the pedido has no contact data', async () => {
+    const raiz = await estabilizar(crear({ ...base, obtenerPedido: (id: string) => pedidoDe(id, sinContacto) }));
+    const cabecera = raiz.querySelector('.parada-actual') as HTMLElement;
+
+    expect(cabecera.textContent).toContain('Sin datos de contacto');
+    expect(cabecera.querySelector('a[href^="tel:"]')).toBeNull();
+    expect(cabecera.querySelector('app-mapa-entrega')?.textContent).toContain('Ubicación no disponible');
+  });
+
+  it('expands and collapses the detail of a pending stop', async () => {
+    const fixture = crear(base);
+    const raiz = await estabilizar(fixture);
+
+    expect(raiz.querySelector('.ruta')?.textContent).not.toContain('Recibe: Ana Soto');
+
+    boton(raiz, 'Ver detalle')?.click();
+    fixture.detectChanges();
+
+    expect(raiz.querySelector('.ruta')?.textContent).toContain('Recibe: Ana Soto');
+    expect(boton(raiz, 'Ocultar detalle')?.getAttribute('aria-expanded')).toBe('true');
+
+    boton(raiz, 'Ocultar detalle')?.click();
+    fixture.detectChanges();
+
+    expect(raiz.querySelector('.ruta')?.textContent).not.toContain('Recibe: Ana Soto');
   });
 
   it('falls back to the order reference when the pedido cannot be loaded', async () => {

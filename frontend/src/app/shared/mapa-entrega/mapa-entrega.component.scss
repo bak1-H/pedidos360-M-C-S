@@ -1,0 +1,26 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.mapa-entrega__mapa {
+  height: 220px;
+  width: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #e5e7eb;
+  color: #1f2430;
+}
+
+.mapa-entrega__vacio {
+  margin: 0;
+}
+
+.mapa-entrega__enlace {
+  align-self: flex-start;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+}

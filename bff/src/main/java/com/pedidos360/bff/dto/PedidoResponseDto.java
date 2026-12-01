@@ -10,6 +10,13 @@ public record PedidoResponseDto(
         String estado,
         String direccionOrigen,
         String direccionDestino,
+        String destinatarioNombre,
+        String destinatarioTelefono,
+        String indicacionesEntrega,
+        Double latitudOrigen,
+        Double longitudOrigen,
+        Double latitudDestino,
+        Double longitudDestino,
         LocalDateTime fechaCreacion,
         List<DetallePedidoDto> detalles,
         PaqueteDto paquete) {

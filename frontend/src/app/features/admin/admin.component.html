@@ -134,6 +134,30 @@
           <input class="input" type="text" formControlName="direccionDestino" />
         </label>
 
+        <label class="form-field" for="edicion-destinatario-nombre">
+          <span class="field-label">Nombre de quien recibe</span>
+          <input id="edicion-destinatario-nombre" class="input" type="text" autocomplete="name" formControlName="destinatarioNombre" />
+          @if (edicionForm.controls.destinatarioNombre.touched && edicionForm.controls.destinatarioNombre.invalid) {
+            <span class="field-error" role="alert">Escribe el nombre de quien recibe (máximo 100 caracteres).</span>
+          }
+        </label>
+
+        <label class="form-field" for="edicion-destinatario-telefono">
+          <span class="field-label">Teléfono de contacto</span>
+          <input id="edicion-destinatario-telefono" class="input" type="tel" autocomplete="tel" formControlName="destinatarioTelefono" placeholder="+56 9 1234 5678" />
+          @if (edicionForm.controls.destinatarioTelefono.touched && edicionForm.controls.destinatarioTelefono.invalid) {
+            <span class="field-error" role="alert">Escribe un celular chileno válido, por ejemplo +56 9 1234 5678.</span>
+          }
+        </label>
+
+        <label class="form-field form-span-2" for="edicion-indicaciones-entrega">
+          <span class="field-label">Indicaciones de entrega (opcional)</span>
+          <textarea id="edicion-indicaciones-entrega" class="textarea" rows="2" formControlName="indicacionesEntrega" placeholder="Ej.: depto 302, dejar en conserjería"></textarea>
+          @if (edicionForm.controls.indicacionesEntrega.touched && edicionForm.controls.indicacionesEntrega.invalid) {
+            <span class="field-error" role="alert">Usa un máximo de 200 caracteres.</span>
+          }
+        </label>
+
         <label class="form-field">
           <span class="field-label">Peso (kg)</span>
           <input class="input" type="number" step="0.1" formControlName="pesoKg" />

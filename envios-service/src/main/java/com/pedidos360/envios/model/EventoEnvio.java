@@ -2,6 +2,8 @@ package com.pedidos360.envios.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
@@ -25,6 +27,9 @@ public class EventoEnvio {
 
     @Column(name = "tipo_evento", nullable = false)
     private String tipoEvento;
+
+    @Enumerated(EnumType.STRING)
+    private EstadoEnvio estado;
 
     @Column(nullable = false)
     private String descripcion;
@@ -54,6 +59,14 @@ public class EventoEnvio {
 
     public void setTipoEvento(String tipoEvento) {
         this.tipoEvento = tipoEvento;
+    }
+
+    public EstadoEnvio getEstado() {
+        return estado;
+    }
+
+    public void setEstado(EstadoEnvio estado) {
+        this.estado = estado;
     }
 
     public String getDescripcion() {

@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
@@ -10,6 +11,7 @@ import {
 } from '../../core/services/bff.service';
 import { cargaEncolada } from '../../shared/carga-encolada';
 import { codigoDeError } from '../../shared/errores';
+import { MapaEntregaComponent } from '../../shared/mapa-entrega/mapa-entrega.component';
 import { etiquetaEstado, referenciaCorta } from '../../shared/referencia';
 import { envioFinalizado, transicionesPermitidas } from '../../shared/seguimiento';
 
@@ -30,7 +32,7 @@ function prioridad(estado: string): number {
 @Component({
   selector: 'app-envios',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, NgTemplateOutlet, MapaEntregaComponent],
   templateUrl: './envios.component.html',
   styleUrl: './envios.component.scss',
 })
@@ -51,6 +53,7 @@ export class EnviosComponent {
 
   protected readonly pedidos = signal<Record<string, PedidoConTrackingResponse['pedido']>>({});
   protected readonly pidiendoMotivo = signal(false);
+  protected readonly detalleAbierto = signal<string | null>(null);
 
   protected readonly enviosOrdenados = computed(() =>
     [...this.envios()].sort((a, b) => prioridad(a.estadoEnvio) - prioridad(b.estadoEnvio)),
@@ -112,6 +115,14 @@ export class EnviosComponent {
     this.envioSeleccionado.set(null);
     this.pidiendoMotivo.set(false);
     this.feedback.set('');
+  }
+
+  protected alternarDetalle(envio: EnvioResponseDto): void {
+    this.detalleAbierto.update((abierto) => (abierto === envio.id ? null : envio.id));
+  }
+
+  protected enlaceTelefono(telefono: string): string {
+    return `tel:${telefono.replace(/\s/g, '')}`;
   }
 
   protected direccion(envio: EnvioResponseDto): string {

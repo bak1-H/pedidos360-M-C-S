@@ -160,6 +160,78 @@ describe('PedidosComponent', () => {
     expect(raiz.textContent).not.toContain('Todavía no tienes pedidos');
   });
 
+  it('blocks the first step until the recipient name and a valid phone are filled', async () => {
+    const fixture = crear('CLIENTE', bff());
+    await estabilizar(fixture);
+    const instancia = fixture.componentInstance;
+    instancia['pedidoForm'].patchValue({
+      direccionOrigen: 'Calle Origen 123',
+      direccionDestino: 'Calle Destino 456',
+      descripcion: 'Notebook',
+    });
+
+    instancia.continuar();
+    expect(instancia['paso']()).toBe(1);
+
+    instancia['pedidoForm'].patchValue({ destinatarioNombre: 'Ana Soto', destinatarioTelefono: '12345' });
+    instancia.continuar();
+    expect(instancia['paso']()).toBe(1);
+
+    instancia['pedidoForm'].patchValue({ destinatarioTelefono: '+56 9 1234 5678' });
+    instancia.continuar();
+    expect(instancia['paso']()).toBe(2);
+  });
+
+  it('sends the recipient data and leaves empty notes as null', async () => {
+    const crearPedido = vi.fn(() => of(pedido('nuevo')));
+    const fixture = crear('CLIENTE', { ...bff(), crearPedido });
+    await estabilizar(fixture);
+    const instancia = fixture.componentInstance;
+    instancia['pedidoForm'].patchValue({
+      direccionOrigen: 'Calle Origen 123',
+      direccionDestino: 'Calle Destino 456',
+      descripcion: 'Notebook',
+      destinatarioNombre: 'Ana Soto',
+      destinatarioTelefono: '912345678',
+    });
+    instancia['paso'].set(2);
+
+    await instancia.crearPedido();
+
+    expect(crearPedido).toHaveBeenCalledWith(
+      expect.objectContaining({
+        destinatarioNombre: 'Ana Soto',
+        destinatarioTelefono: '912345678',
+        indicacionesEntrega: null,
+      }),
+    );
+  });
+
+  it('shows the failure reason prominently in the tracking history', async () => {
+    const fallido: EnvioResponseDto = {
+      ...envio('p4', 'FALLIDO'),
+      historial: [
+        { estado: 'PENDIENTE', descripcion: 'Envio creado', timestamp: '2026-11-25T10:00:00' },
+        { estado: 'FALLIDO', descripcion: 'Nadie en casa', timestamp: '2026-11-25T12:00:00' },
+      ],
+    };
+    const fixture = crear('CLIENTE', {
+      ...bff(),
+      obtenerPedido: (id: string) => of({ pedido: pedidoCompleto(id), envio: id === 'p4' ? fallido : detalle[id] }),
+    });
+    const raiz = await estabilizar(fixture);
+
+    await fixture.componentInstance.verDetalle('p4');
+    fixture.detectChanges();
+    const historial = raiz.querySelector('.historial-envio') as HTMLElement;
+
+    expect(historial.querySelectorAll('li').length).toBe(2);
+    expect(historial.querySelector('.historial-envio__motivo')?.textContent).toContain(
+      'No se pudo entregar: Nadie en casa',
+    );
+    expect(historial.textContent).toContain('Envio creado');
+  });
+
   it('ignores a second detail request while one is loading', async () => {
     const obtenerPedido = vi.fn((id: string) => of({ pedido: pedidoCompleto(id), envio: detalle[id] }));
     const fixture = crear('CLIENTE', { ...bff(), obtenerPedido });

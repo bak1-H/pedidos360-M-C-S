@@ -1,0 +1,6 @@
+@if (hayUbicacion()) {
+  <div #contenedor class="mapa-entrega__mapa" role="img" [attr.aria-label]="etiqueta()"></div>
+} @else {
+  <p class="mapa-entrega__vacio">Ubicación no disponible para esta dirección.</p>
+}
+<a class="mapa-entrega__enlace" [href]="enlaceComoLlegar()" target="_blank" rel="noopener noreferrer">Cómo llegar</a>

@@ -3,6 +3,7 @@ package com.pedidos360.pedidos.controller;
 import com.pedidos360.pedidos.dto.ActualizarPedidoDTO;
 import com.pedidos360.pedidos.dto.PedidoRequestDTO;
 import com.pedidos360.pedidos.dto.PedidoResponseDTO;
+import com.pedidos360.pedidos.service.PedidoGeocodificadoService;
 import com.pedidos360.pedidos.service.PedidoService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -25,13 +26,16 @@ public class PedidoInternalController {
 
     private final PedidoService pedidoService;
 
-    public PedidoInternalController(PedidoService pedidoService) {
+    private final PedidoGeocodificadoService pedidoGeocodificadoService;
+
+    public PedidoInternalController(PedidoService pedidoService, PedidoGeocodificadoService pedidoGeocodificadoService) {
         this.pedidoService = pedidoService;
+        this.pedidoGeocodificadoService = pedidoGeocodificadoService;
     }
 
     @PostMapping
     public ResponseEntity<PedidoResponseDTO> crear(@Valid @RequestBody PedidoRequestDTO request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(pedidoService.crear(request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(pedidoGeocodificadoService.crear(request));
     }
 
     @GetMapping("/{id}")
@@ -52,7 +56,7 @@ public class PedidoInternalController {
     @PutMapping("/{id}")
     public ResponseEntity<PedidoResponseDTO> actualizar(
             @PathVariable UUID id, @Valid @RequestBody ActualizarPedidoDTO request) {
-        return ResponseEntity.ok(pedidoService.actualizar(id, request));
+        return ResponseEntity.ok(pedidoGeocodificadoService.actualizar(id, request));
     }
 
     @DeleteMapping("/{id}")

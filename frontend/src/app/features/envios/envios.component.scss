@@ -99,3 +99,20 @@
 .acciones__motivo textarea {
   resize: none;
 }
+
+.contacto {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.contacto p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.contacto a {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+}

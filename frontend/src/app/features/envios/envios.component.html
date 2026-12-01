@@ -1,3 +1,35 @@
+<ng-template #contacto let-envio>
+  @if (pedidos()[envio.pedidoId]; as pedido) {
+    <div class="contacto">
+      @if (pedido.destinatarioNombre || pedido.destinatarioTelefono) {
+        @if (pedido.destinatarioNombre) {
+          <p>Recibe: {{ pedido.destinatarioNombre }}</p>
+        }
+        @if (pedido.destinatarioTelefono) {
+          <p>
+            Teléfono: <a [href]="enlaceTelefono(pedido.destinatarioTelefono)">{{ pedido.destinatarioTelefono }}</a>
+          </p>
+        }
+        @if (pedido.indicacionesEntrega) {
+          <p>Indicaciones: {{ pedido.indicacionesEntrega }}</p>
+        }
+      } @else {
+        <p>Sin datos de contacto</p>
+      }
+      @for (detalle of pedido.detalles; track $index) {
+        <p>Contenido: {{ detalle.descripcion }} x{{ detalle.cantidad }}</p>
+      }
+      <app-mapa-entrega
+        [direccionDestino]="pedido.direccionDestino"
+        [latitudOrigen]="pedido.latitudOrigen"
+        [longitudOrigen]="pedido.longitudOrigen"
+        [latitudDestino]="pedido.latitudDestino"
+        [longitudDestino]="pedido.longitudDestino"
+      />
+    </div>
+  }
+</ng-template>
+
 <div class="repartidor">
   <div class="repartidor__avisos" aria-live="polite">
     @if (feedback()) {
@@ -25,6 +57,7 @@
         @if (paquete(envio)) {
           <p class="parada-actual__detalle">{{ paquete(envio) }}.</p>
         }
+        <ng-container [ngTemplateOutlet]="contacto" [ngTemplateOutletContext]="{ $implicit: envio }" />
       </header>
     } @else {
       <header class="parada-actual parada-actual--cierre">
@@ -42,6 +75,18 @@
               <span class="parada__nombre">{{ direccion(envio) }}</span>
               @if (paquete(envio)) {
                 <span class="parada__detalle">{{ paquete(envio) }}</span>
+              }
+              <button
+                type="button"
+                class="btn btn--linea"
+                [attr.aria-expanded]="detalleAbierto() === envio.id"
+                [attr.aria-label]="(detalleAbierto() === envio.id ? 'Ocultar detalle de ' : 'Ver detalle de ') + direccion(envio)"
+                (click)="alternarDetalle(envio)"
+              >
+                {{ detalleAbierto() === envio.id ? 'Ocultar detalle' : 'Ver detalle' }}
+              </button>
+              @if (detalleAbierto() === envio.id) {
+                <ng-container [ngTemplateOutlet]="contacto" [ngTemplateOutletContext]="{ $implicit: envio }" />
               }
             </li>
           }

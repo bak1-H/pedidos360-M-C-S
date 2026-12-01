@@ -51,6 +51,7 @@ public class EnvioService {
 
         EventoEnvio evento = new EventoEnvio();
         evento.setTipoEvento("ASIGNACION");
+        evento.setEstado(EstadoEnvio.PENDIENTE);
         evento.setDescripcion("Envio creado y asignado al repartidor " + request.repartidorId());
         envio.registrarEvento(evento);
 
@@ -91,6 +92,7 @@ public class EnvioService {
 
         EventoEnvio evento = new EventoEnvio();
         evento.setTipoEvento("CAMBIO_ESTADO");
+        evento.setEstado(cambio.estadoEnvio());
         evento.setDescripcion(cambio.descripcionEvento());
         envio.registrarEvento(evento);
 
