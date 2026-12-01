@@ -25,7 +25,7 @@ public class GeocodificadorNominatim {
 
     private final RestClient restClient;
     private final long intervaloMinimoNanos;
-    private long ultimaLlamadaNanos;
+    private long proximoTurnoNanos;
     private boolean huboLlamada;
 
     @Autowired
@@ -44,19 +44,23 @@ public class GeocodificadorNominatim {
         this.intervaloMinimoNanos = intervaloMinimo.toNanos();
     }
 
-    private synchronized void respetarIntervaloMinimo() {
-        if (huboLlamada) {
-            long faltante = intervaloMinimoNanos - (System.nanoTime() - ultimaLlamadaNanos);
-            if (faltante > 0) {
-                try {
-                    Thread.sleep(Duration.ofNanos(faltante));
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                }
+    private synchronized long reservarTurno() {
+        long ahora = System.nanoTime();
+        long turno = huboLlamada ? Math.max(ahora, proximoTurnoNanos) : ahora;
+        huboLlamada = true;
+        proximoTurnoNanos = turno + intervaloMinimoNanos;
+        return turno - ahora;
+    }
+
+    private void respetarIntervaloMinimo() {
+        long espera = reservarTurno();
+        if (espera > 0) {
+            try {
+                Thread.sleep(Duration.ofNanos(espera));
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
             }
         }
-        huboLlamada = true;
-        ultimaLlamadaNanos = System.nanoTime();
     }
 
     public Optional<Coordenadas> buscar(String direccion) {
