@@ -1,0 +1,54 @@
+services:
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    hostname: rabbitmq
+    environment: &rabbit-env
+      RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: -setcookie pedidos360-dev-cookie
+      RABBITMQ_CTL_ERL_ARGS: -setcookie pedidos360-dev-cookie
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  rabbitmq2:
+    image: rabbitmq:3.13-management
+    hostname: rabbitmq2
+    environment:
+      <<: *rabbit-env
+      HA_QUEUE_PREFIXES: notificaciones|tickets|pedidos
+    ports:
+      - "15673:15672"
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        docker-entrypoint.sh rabbitmq-server &
+        server=$$!
+        trap 'kill -TERM $$server' TERM INT
+        ctl() {
+          gosu rabbitmq rabbitmqctl "$$@"
+        }
+        until ctl await_startup >/dev/null 2>&1; do
+          sleep 2
+        done
+        if ! ctl cluster_status | grep -qw 'rabbit@rabbitmq'; then
+          ctl stop_app
+          ctl reset
+          ctl join_cluster rabbit@rabbitmq
+          ctl start_app
+        fi
+        ctl set_policy ha-all "^($${HA_QUEUE_PREFIXES})\." '{"ha-mode":"all","ha-sync-mode":"automatic"}' --apply-to queues
+        wait $$server
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "rabbitmq-diagnostics -q check_running && rabbitmqctl cluster_status | grep -qw rabbit@rabbitmq"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 40s
