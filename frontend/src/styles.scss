@@ -1344,6 +1344,17 @@ input[type='checkbox'] {
 	overflow-wrap: anywhere;
 }
 
+.evento-motivo {
+	display: block;
+	color: var(--accent);
+	font-size: 0.9rem;
+	overflow-wrap: anywhere;
+}
+
+.evento-detalle .kv-list dd {
+	overflow-wrap: anywhere;
+}
+
 .evento-detalle summary {
 	cursor: pointer;
 	color: var(--muted);

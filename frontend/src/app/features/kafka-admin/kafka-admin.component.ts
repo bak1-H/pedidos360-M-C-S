@@ -14,7 +14,7 @@ import {
   TopicoDetalle,
   TopicoResumen,
 } from './kafka-admin.models';
-import { acortarClave, formatearValor, resumirValor } from './kafka-admin.mensajes';
+import { acortarClave, acortarHeader, formatearValor, motivoDlt, resumirValor } from './kafka-admin.mensajes';
 import { KafkaAdminService } from './kafka-admin.service';
 
 const MENSAJE_NOMBRE = 'Solo admite letras, números, punto, guion y guion bajo (máximo 249).';
@@ -156,6 +156,14 @@ export class KafkaAdminComponent {
 
   protected claveCorta(mensaje: MensajeKafka): string {
     return acortarClave(mensaje.clave);
+  }
+
+  protected motivoMensaje(mensaje: MensajeKafka): string | null {
+    return motivoDlt(mensaje.headers);
+  }
+
+  protected headerCorto(valor: string | null): string {
+    return acortarHeader(valor);
   }
 
   protected fechaMensaje(valor: string): string {

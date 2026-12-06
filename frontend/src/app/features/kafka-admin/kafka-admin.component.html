@@ -197,6 +197,9 @@
                 <td class="mono-cell" [attr.title]="mensaje.clave">{{ claveCorta(mensaje) }}</td>
                 <td class="evento-cell">
                   <span class="evento-resumen">{{ resumenMensaje(mensaje) }}</span>
+                  @if (motivoMensaje(mensaje); as motivo) {
+                    <span class="evento-motivo">Motivo: {{ motivo }}</span>
+                  }
                   <details class="evento-detalle">
                     <summary>Ver JSON{{ (mensaje.headers | keyvalue).length ? ' y headers' : '' }}</summary>
                     <pre class="mono-block">{{ valorMostrado(mensaje) }}</pre>
@@ -208,7 +211,7 @@
                         @for (header of mensaje.headers | keyvalue; track header.key) {
                           <div class="kv-row">
                             <dt class="mono">{{ header.key }}</dt>
-                            <dd class="mono">{{ header.value }}</dd>
+                            <dd class="mono" [attr.title]="header.value">{{ headerCorto(header.value) }}</dd>
                           </div>
                         }
                       </dl>

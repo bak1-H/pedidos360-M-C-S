@@ -1,4 +1,4 @@
-import { acortarClave, formatearValor, resumirValor } from './kafka-admin.mensajes';
+import { acortarClave, acortarHeader, formatearValor, motivoDlt, resumirValor } from './kafka-admin.mensajes';
 
 describe('formatearValor', () => {
   it('returns the raw value when formatting is off', () => {
@@ -41,5 +41,26 @@ describe('acortarClave', () => {
     expect(acortarClave('p1')).toBe('p1');
     expect(acortarClave('ae123bc4-3e91-47ac-9c2c-ac3028a814a5')).toBe('ae123bc4-3e9…');
     expect(acortarClave(null)).toBe('—');
+  });
+});
+
+describe('motivoDlt', () => {
+  it('extracts the root cause message from the dead letter headers', () => {
+    const headers = {
+      'kafka_dlt-exception-message':
+        'Listener failed; Caused by: com.pedidos360.consumer.PayloadInvalidoException: Campos inválidos en PedidoEventoKafka',
+    };
+    expect(motivoDlt(headers)).toBe('Campos inválidos en PedidoEventoKafka');
+  });
+
+  it('returns null for regular messages', () => {
+    expect(motivoDlt({ origen: 'pedidos' })).toBeNull();
+  });
+});
+
+describe('acortarHeader', () => {
+  it('shortens stack traces and keeps short values', () => {
+    expect(acortarHeader('a'.repeat(1000))).toHaveLength(300);
+    expect(acortarHeader('pedidos')).toBe('pedidos');
   });
 });
