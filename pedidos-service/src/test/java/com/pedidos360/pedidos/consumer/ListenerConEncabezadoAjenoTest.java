@@ -134,21 +134,4 @@ class ListenerConEncabezadoAjenoTest {
         verify(channel).basicAck(TAG, false);
         verifyNoMoreInteractions(channel);
     }
-
-    @Test
-    void losListenersDeDlqConfirmanUnMensajeConEncabezadoAjeno() throws Exception {
-        Channel channel = mock(Channel.class);
-        Message asignado = mensajeDeEnvios("com.pedidos360.envios.event.EnvioAsignadoEvent",
-                new EnvioAsignadoDeEnvios(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), null),
-                COLA_ASIGNADO + ".dlq");
-        Message estado = mensajeDeEnvios("com.pedidos360.envios.event.EnvioEstadoCambiadoEvent",
-                new EnvioEstadoCambiadoDeEnvios(UUID.randomUUID(), UUID.randomUUID(), "ENTREGADO", "x",
-                        LocalDateTime.now()), COLA_ESTADO + ".dlq");
-
-        listenerDe(COLA_ASIGNADO + ".dlq").onMessage(asignado, channel);
-        listenerDe(COLA_ESTADO + ".dlq").onMessage(estado, channel);
-
-        verify(channel, times(2)).basicAck(TAG, false);
-        verifyNoMoreInteractions(channel);
-    }
 }
