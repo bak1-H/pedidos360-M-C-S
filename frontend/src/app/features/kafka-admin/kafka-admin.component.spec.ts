@@ -174,11 +174,11 @@ describe('KafkaAdminComponent', () => {
       return { fixture, html };
     }
 
-    it('loads the latest 20 messages of the chosen topic and renders them', async () => {
+    it('loads the latest 10 messages of the chosen topic and renders them', async () => {
       const obtenerMensajes = vi.fn(() => of(mensajes));
       const { html } = await abrir(obtenerMensajes);
 
-      expect(obtenerMensajes).toHaveBeenCalledWith('temporal', 20);
+      expect(obtenerMensajes).toHaveBeenCalledWith('temporal', 10);
       expect(html.querySelector('#mensajes-titulo')?.textContent).toContain('temporal');
       expect(html.textContent).toContain('{"estado":"CREADO"}');
       expect(html.textContent).toContain('Valor truncado a 4 KB.');

@@ -185,8 +185,7 @@
               <th scope="col">Offset</th>
               <th scope="col">Fecha</th>
               <th scope="col">Clave</th>
-              <th scope="col">Valor</th>
-              <th scope="col">Headers</th>
+              <th scope="col">Evento</th>
             </tr>
           </thead>
           <tbody>
@@ -195,26 +194,26 @@
                 <td>{{ mensaje.particion }}</td>
                 <td>{{ mensaje.offset }}</td>
                 <td>{{ fechaMensaje(mensaje.timestamp) }}</td>
-                <td class="mono-cell">{{ mensaje.clave ?? '—' }}</td>
-                <td>
-                  <pre class="mono-block">{{ valorMostrado(mensaje) }}</pre>
-                  @if (mensaje.truncado) {
-                    <small class="panel-note">Valor truncado a 4 KB.</small>
-                  }
-                </td>
-                <td>
-                  @if ((mensaje.headers | keyvalue).length) {
-                    <dl class="kv-list">
-                      @for (header of mensaje.headers | keyvalue; track header.key) {
-                        <div class="kv-row">
-                          <dt class="mono">{{ header.key }}</dt>
-                          <dd class="mono">{{ header.value }}</dd>
-                        </div>
-                      }
-                    </dl>
-                  } @else {
-                    —
-                  }
+                <td class="mono-cell" [attr.title]="mensaje.clave">{{ claveCorta(mensaje) }}</td>
+                <td class="evento-cell">
+                  <span class="evento-resumen">{{ resumenMensaje(mensaje) }}</span>
+                  <details class="evento-detalle">
+                    <summary>Ver JSON{{ (mensaje.headers | keyvalue).length ? ' y headers' : '' }}</summary>
+                    <pre class="mono-block">{{ valorMostrado(mensaje) }}</pre>
+                    @if (mensaje.truncado) {
+                      <small class="panel-note">Valor truncado a 4 KB.</small>
+                    }
+                    @if ((mensaje.headers | keyvalue).length) {
+                      <dl class="kv-list">
+                        @for (header of mensaje.headers | keyvalue; track header.key) {
+                          <div class="kv-row">
+                            <dt class="mono">{{ header.key }}</dt>
+                            <dd class="mono">{{ header.value }}</dd>
+                          </div>
+                        }
+                      </dl>
+                    }
+                  </details>
                 </td>
               </tr>
             }

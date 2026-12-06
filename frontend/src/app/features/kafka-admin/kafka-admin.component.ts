@@ -14,7 +14,7 @@ import {
   TopicoDetalle,
   TopicoResumen,
 } from './kafka-admin.models';
-import { formatearValor } from './kafka-admin.mensajes';
+import { acortarClave, formatearValor, resumirValor } from './kafka-admin.mensajes';
 import { KafkaAdminService } from './kafka-admin.service';
 
 const MENSAJE_NOMBRE = 'Solo admite letras, números, punto, guion y guion bajo (máximo 249).';
@@ -48,7 +48,7 @@ export class KafkaAdminComponent {
   protected readonly limitesMensajes = LIMITES_MENSAJES;
   protected readonly mensajesTopico = signal('');
   protected readonly mensajes = signal<MensajeKafka[]>([]);
-  protected readonly limiteMensajes = signal<number>(20);
+  protected readonly limiteMensajes = signal<number>(10);
   protected readonly cargandoMensajes = signal(false);
   protected readonly errorMensajes = signal('');
   protected readonly jsonFormateado = signal(false);
@@ -148,6 +148,14 @@ export class KafkaAdminComponent {
 
   protected valorMostrado(mensaje: MensajeKafka): string {
     return formatearValor(mensaje.valor, this.jsonFormateado());
+  }
+
+  protected resumenMensaje(mensaje: MensajeKafka): string {
+    return resumirValor(mensaje.valor);
+  }
+
+  protected claveCorta(mensaje: MensajeKafka): string {
+    return acortarClave(mensaje.clave);
   }
 
   protected fechaMensaje(valor: string): string {
